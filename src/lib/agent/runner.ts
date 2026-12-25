@@ -115,6 +115,7 @@ export async function executeToolAndPersist(params: {
   let isError = false;
   let stagedChanged = false;
   let planUpdated: import("@/lib/types").SessionPlanStep[] | undefined;
+  let artifactCreated: import("@/lib/types").AppArtifactDTO | undefined;
   const startedAt = Date.now();
 
   try {
@@ -123,6 +124,7 @@ export async function executeToolAndPersist(params: {
     isError = Boolean(res.isError);
     stagedChanged = Boolean(res.stagedChanged);
     planUpdated = res.planUpdated;
+    artifactCreated = res.artifactCreated;
 
     if (res.sessionPatch?.workingBranch !== undefined) {
       await db
@@ -196,6 +198,10 @@ export async function executeToolAndPersist(params: {
       type: "session_updated",
       session: { plan: planUpdated },
     });
+  }
+
+  if (artifactCreated) {
+    emit({ type: "app_artifact_created", artifact: artifactCreated });
   }
 }
 

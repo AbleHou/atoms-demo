@@ -6,6 +6,11 @@ import { getActiveToolsForSession } from "@/lib/connectors/registry";
 import type { AgentTool, ToolExecutionContext } from "@/lib/connectors/types";
 import { executeToolAndPersist } from "@/lib/agent/runner";
 import { buildFallbackUsage } from "@/lib/agent/telemetry";
+import {
+  DEMO_WEBAPP_DESCRIPTION,
+  DEMO_WEBAPP_FILES,
+  DEMO_WEBAPP_TITLE,
+} from "./demo-webapp";
 import { safeJsonParse } from "@/lib/utils";
 import type {
   AgentSSEEvent,
@@ -390,6 +395,17 @@ export async function runDemoAgentLoop(params: {
 
   // Case 2: Fresh user prompt
   const prompt = (lastMsg?.content || "").toLowerCase();
+  const isWebAppScenario =
+    prompt.includes("看板") ||
+    prompt.includes("应用") ||
+    prompt.includes("可视化") ||
+    prompt.includes("预览") ||
+    prompt.includes("番茄") ||
+    prompt.includes("仪表盘") ||
+    prompt.includes("网页") ||
+    prompt.includes("webapp") ||
+    prompt.includes("web app") ||
+    prompt.includes("kanban");
   const isReviewScenario =
     prompt.includes("18") ||
     prompt.includes("review") ||
@@ -404,6 +420,93 @@ export async function runDemoAgentLoop(params: {
       prompt.includes("目录") ||
       prompt.includes("overview") ||
       prompt.includes("structure"));
+
+  // Scenario 0: Agent-driven Interactive Web App Generation -> Live Preview Sandbox
+  if (isWebAppScenario) {
+    const s1 = await runDemoStep({
+      sessionId,
+      step: 1,
+      reasoning:
+        "用户希望通过智能体驱动生成一个可交互的 Web 应用并实时可视化预览。先规划 3 步实施计划，然后生成结构清晰的 index.html、styles.css、app.js 多文件源码并通过 workspace_publish_app 发布至沙箱。",
+      toolCalls: [
+        ...(toolMap.has("workspace_update_plan")
+          ? [
+              {
+                name: "workspace_update_plan",
+                args: {
+                  steps: [
+                    { id: "a1", title: "设计 AtomBoard 看板与番茄专注交互结构", status: "done" },
+                    {
+                      id: "a2",
+                      title: "生成多文件前端源码（HTML / CSS / JS）并发布可视化预览",
+                      status: "in_progress",
+                    },
+                    { id: "a3", title: "交付交互预览与源码导出入口", status: "pending" },
+                  ],
+                },
+              },
+            ]
+          : []),
+        ...(toolMap.has("workspace_publish_app")
+          ? [
+              {
+                name: "workspace_publish_app",
+                args: {
+                  title: DEMO_WEBAPP_TITLE,
+                  description: DEMO_WEBAPP_DESCRIPTION,
+                  files: DEMO_WEBAPP_FILES,
+                },
+              },
+            ]
+          : []),
+      ],
+      toolMap,
+      toolCtx,
+      autoApproveWrites: session.autoApproveWrites,
+      signal,
+      emit,
+    });
+    if (s1 !== "continue") {
+      emit({ type: "done", status: s1 === "aborted" ? "aborted" : "awaiting_approval" });
+      return;
+    }
+
+    await runDemoStep({
+      sessionId,
+      step: 2,
+      reasoning: "应用已成功发布到 Preview 沙箱，更新计划清单为全部完成，并向用户介绍交互功能与二次迭代方式。",
+      toolCalls: toolMap.has("workspace_update_plan")
+        ? [
+            {
+              name: "workspace_update_plan",
+              args: {
+                steps: [
+                  { id: "a1", title: "设计 AtomBoard 看板与番茄专注交互结构", status: "done" },
+                  { id: "a2", title: "生成多文件前端源码（HTML / CSS / JS）并发布可视化预览", status: "done" },
+                  { id: "a3", title: "交付交互预览与源码导出入口", status: "done", detail: "已发布 v1 可视化成品" },
+                ],
+              },
+            },
+          ]
+        : undefined,
+      content: `已为你生成并发布交互式 Web 应用 **${DEMO_WEBAPP_TITLE}**（包含 \`index.html\`、\`styles.css\`、\`app.js\` 三个独立源码文件）：
+
+### 核心可交互能力
+- **三列研发看板**：支持新建任务、选择 \`P0 / P1 / P2\` 优先级、一键在 **待处理 / 进行中 / 已完成** 列之间流转与删除；
+- **实时统计仪表盘**：顶部自动计算总任务数、进行中数量与迭代完成率进度条；
+- **内置番茄专注计时器**：支持 \`25:00\` 倒计时开始、暂停、继续与重置；
+- **沙箱安全隔离与导出**：在隔离 iframe 中安全运行，支持 **桌面/移动端视口切换、源码查看、全屏预览与单文件 HTML 下载**。
+
+点击下方应用卡片中的 **「打开可视化预览」** 或 **「全屏运行」** 即可直接上手体验！`,
+      toolMap,
+      toolCtx,
+      autoApproveWrites: session.autoApproveWrites,
+      signal,
+      emit,
+    });
+    emit({ type: "done", status: "completed" });
+    return;
+  }
 
   // Scenario A: PR #18 Code Review
   if (isReviewScenario && !prompt.includes("12") && !prompt.includes("修复")) {

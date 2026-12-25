@@ -16,9 +16,11 @@ import {
 } from "lucide-react";
 import type {
   AgentSSEEvent,
+  AppArtifactDTO,
   ChatMessageDTO,
   PublicIntegration,
   PublicModelConfig,
+  PublishedAppDTO,
   SessionSummary,
   StagedChangeDTO,
 } from "@/lib/types";
@@ -32,6 +34,7 @@ import {
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { MessageTimeline } from "@/components/chat/MessageTimeline";
 import { LivePlanBar } from "@/components/chat/LivePlanBar";
+import { AppGalleryView } from "@/components/apps/AppGalleryView";
 import {
   WorkspaceInspector,
   type InspectorTab,
@@ -42,6 +45,11 @@ import { RepoBindingModal } from "@/components/inspector/RepoBindingModal";
 import { cn } from "@/lib/utils";
 
 export function MyAtomsWorkbench() {
+  const [activeNav, setActiveNav] = useState<"workbench" | "apps">("workbench");
+  const [publishedApps, setPublishedApps] = useState<PublishedAppDTO[]>([]);
+  const [publishingArtifactId, setPublishingArtifactId] = useState<
+    string | null
+  >(null);
   const [models, setModels] = useState<PublicModelConfig[]>([]);
   const [integrations, setIntegrations] = useState<PublicIntegration[]>([]);
   const [catalog, setCatalog] = useState<ConnectorDescriptor[]>([]);
@@ -49,6 +57,11 @@ export function MyAtomsWorkbench() {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
   const [stagedChanges, setStagedChanges] = useState<StagedChangeDTO[]>([]);
+  const [appArtifacts, setAppArtifacts] = useState<AppArtifactDTO[]>([]);
+  const [selectedArtifactId, setSelectedArtifactId] = useState<string | null>(
+    null
+  );
+  const [previewFullscreen, setPreviewFullscreen] = useState(false);
 
   const [input, setInput] = useState("");
   const [attachedContext, setAttachedContext] = useState<
@@ -78,6 +91,16 @@ export function MyAtomsWorkbench() {
   const githubIntegration =
     integrations.find((i) => i.provider === "github") || null;
   const githubConnected = githubIntegration?.status === "connected";
+
+  const publishedArtifactIds = useMemo(
+    () =>
+      new Set(
+        publishedApps
+          .map((a) => a.artifactId)
+          .filter((id): id is string => Boolean(id))
+      ),
+    [publishedApps]
+  );
 
   const slashSuggestions = useMemo(() => filterSlashCommands(input), [input]);
 
@@ -117,12 +140,23 @@ export function MyAtomsWorkbench() {
     }
   }, []);
 
+  const loadPublishedApps = useCallback(async () => {
+    const res = await fetch("/api/apps");
+    if (res.ok) {
+      const data = await res.json();
+      setPublishedApps(data.apps || []);
+    }
+  }, []);
+
   const loadSessionDetail = useCallback(async (id: string) => {
     const res = await fetch(`/api/sessions/${id}`);
     if (!res.ok) return;
     const data = await res.json();
     setMessages(data.messages || []);
     setStagedChanges(data.stagedChanges || []);
+    const arts: AppArtifactDTO[] = data.appArtifacts || [];
+    setAppArtifacts(arts);
+    setSelectedArtifactId(arts.length > 0 ? arts[arts.length - 1].id : null);
     if (data.session) {
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? data.session : s))
@@ -142,9 +176,10 @@ export function MyAtomsWorkbench() {
   // Initial bootstrap
   useEffect(() => {
     (async () => {
-      const [, , list] = await Promise.all([
+      const [, , , list] = await Promise.all([
         loadModels(),
         loadIntegrations(),
+        loadPublishedApps(),
         loadSessions(),
       ]);
       if (list.length > 0) {
@@ -166,12 +201,13 @@ export function MyAtomsWorkbench() {
         }
       }
     })();
-  }, [loadModels, loadIntegrations, loadSessions, loadSessionDetail]);
+  }, [loadModels, loadIntegrations, loadPublishedApps, loadSessions, loadSessionDetail]);
 
   async function handleSelectSession(id: string) {
     if (isStreaming) {
       abortRef.current?.abort();
     }
+    setActiveNav("workbench");
     setActiveSessionId(id);
     setStreamError(null);
     await loadSessionDetail(id);
@@ -198,9 +234,12 @@ export function MyAtomsWorkbench() {
     if (res.ok) {
       const data = await res.json();
       setSessions((prev) => [data.session, ...prev]);
+      setActiveNav("workbench");
       setActiveSessionId(data.session.id);
       setMessages([]);
       setStagedChanges([]);
+      setAppArtifacts([]);
+      setSelectedArtifactId(null);
       setStreamError(null);
     }
   }
@@ -213,13 +252,49 @@ export function MyAtomsWorkbench() {
     if (res.ok) {
       const data = await res.json();
       setSessions((prev) => [data.session, ...prev]);
+      setActiveNav("workbench");
       setActiveSessionId(data.session.id);
       setMessages([]);
       setStagedChanges([]);
+      setAppArtifacts([]);
+      setSelectedArtifactId(null);
       setStreamError(null);
       setInspectorOpen(true);
       setInspectorTab("files");
       showNotice("已启动内置 Demo 沙箱（免配 Key，可直接体验完整 Agent 研发闭环）");
+    }
+  }
+
+  async function handlePublishArtifact(artifactId: string) {
+    setPublishingArtifactId(artifactId);
+    setStreamError(null);
+    try {
+      const res = await fetch("/api/apps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ artifactId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStreamError(data.error || "发布应用失败");
+        return;
+      }
+      await loadPublishedApps();
+      showNotice(
+        `已发布「${data.app?.title || "应用"}」至左上角「应用展示」，支持在线体验与独立链接分享`
+      );
+    } catch (err) {
+      setStreamError(err instanceof Error ? err.message : "发布请求失败");
+    } finally {
+      setPublishingArtifactId(null);
+    }
+  }
+
+  async function handleDeletePublishedApp(id: string) {
+    const res = await fetch(`/api/apps/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setPublishedApps((prev) => prev.filter((a) => a.id !== id));
+      showNotice("已从「应用展示」中下架该应用");
     }
   }
 
@@ -417,6 +492,12 @@ export function MyAtomsWorkbench() {
               s.id === sessionId ? { ...s, plan: event.plan } : s
             )
           );
+        } else if (event.type === "app_artifact_created") {
+          setAppArtifacts((prev) => {
+            if (prev.some((a) => a.id === event.artifact.id)) return prev;
+            return [...prev, event.artifact];
+          });
+          setSelectedArtifactId(event.artifact.id);
         } else if (event.type === "error") {
           setStreamError(event.message);
         }
@@ -556,6 +637,18 @@ export function MyAtomsWorkbench() {
         setInspectorOpen(true);
         setInspectorTab("trace");
         showNotice("已打开 Agent 可观测性 Trace 面板");
+        return true;
+      }
+
+      case "preview": {
+        setInspectorOpen(true);
+        setInspectorTab("preview");
+        showNotice("已打开可视化 Web 应用预览沙箱");
+        return true;
+      }
+
+      case "apps": {
+        setActiveNav("apps");
         return true;
       }
 
@@ -758,6 +851,9 @@ export function MyAtomsWorkbench() {
     <div className="flex h-screen w-screen overflow-hidden bg-[#090b10]">
       {/* Left Sidebar */}
       <SessionSidebar
+        activeNav={activeNav}
+        onChangeNav={setActiveNav}
+        publishedAppsCount={publishedApps.length}
         sessions={sessions}
         activeSessionId={activeSessionId}
         models={models}
@@ -772,8 +868,18 @@ export function MyAtomsWorkbench() {
         onOpenIntegrations={() => setIntegrationsModalOpen(true)}
       />
 
-      {/* Center Main Agent Stage */}
-      <main className="flex min-w-0 flex-1 flex-col bg-[#090b10]">
+      {activeNav === "apps" ? (
+        <AppGalleryView
+          apps={publishedApps}
+          onDeleteApp={handleDeletePublishedApp}
+          onJumpToSession={(sid) => void handleSelectSession(sid)}
+          onGoToWorkbench={() => setActiveNav("workbench")}
+          onLaunchDemo={() => void handleLaunchDemo()}
+        />
+      ) : (
+        <>
+          {/* Center Main Agent Stage */}
+          <main className="flex min-w-0 flex-1 flex-col bg-[#090b10]">
         {/* Top Context Bar */}
         <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-[#1b2230] bg-[#0c0f17] px-4">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -943,6 +1049,16 @@ export function MyAtomsWorkbench() {
           onOpenIntegrations={() => setIntegrationsModalOpen(true)}
           onOpenRepoPicker={() => setRepoModalOpen(true)}
           onLaunchDemo={() => void handleLaunchDemo()}
+          onOpenAppPreview={(artifactId, fullscreen = false) => {
+            if (artifactId) setSelectedArtifactId(artifactId);
+            setInspectorOpen(true);
+            setInspectorTab("preview");
+            if (fullscreen) setPreviewFullscreen(true);
+          }}
+          publishedArtifactIds={publishedArtifactIds}
+          publishingArtifactId={publishingArtifactId}
+          onPublishArtifact={handlePublishArtifact}
+          onOpenGallery={() => setActiveNav("apps")}
           onResolveApproval={handleResolveApproval}
         />
 
@@ -1222,9 +1338,19 @@ export function MyAtomsWorkbench() {
           compacting={compacting}
           githubConnected={githubConnected}
           stagedChanges={stagedChanges}
+          appArtifacts={appArtifacts}
+          selectedArtifactId={selectedArtifactId}
+          onSelectArtifact={setSelectedArtifactId}
+          publishedArtifactIds={publishedArtifactIds}
+          publishingArtifactId={publishingArtifactId}
+          onPublishArtifact={handlePublishArtifact}
+          onOpenGallery={() => setActiveNav("apps")}
+          previewFullscreen={previewFullscreen}
+          onSetPreviewFullscreen={setPreviewFullscreen}
           activeTab={inspectorTab}
           onTabChange={setInspectorTab}
           onCompactSession={handleCompactSession}
+          onQuickPrompt={(prompt) => void sendMessage(prompt)}
           onOpenRepoPicker={() => setRepoModalOpen(true)}
           onOpenIntegrations={() => setIntegrationsModalOpen(true)}
           onInjectPrompt={(prompt, ctx) => {
@@ -1245,6 +1371,8 @@ export function MyAtomsWorkbench() {
             }
           }}
         />
+      )}
+        </>
       )}
 
       {/* Modals */}

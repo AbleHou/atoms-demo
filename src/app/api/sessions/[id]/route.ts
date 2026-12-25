@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { messages, sessions, stagedChanges } from "@/lib/db/schema";
+import { appArtifacts, messages, sessions, stagedChanges } from "@/lib/db/schema";
 import {
+  toAppArtifactDTO,
   toChatMessageDTO,
   toSessionSummary,
   toStagedChangeDTO,
@@ -53,10 +54,17 @@ export async function GET(
       )
       .orderBy(asc(stagedChanges.path));
 
+    const artifacts = await db
+      .select()
+      .from(appArtifacts)
+      .where(eq(appArtifacts.sessionId, id))
+      .orderBy(asc(appArtifacts.version));
+
     return NextResponse.json({
       session: toSessionSummary(session, changes.length),
       messages: sessionMessages.map(toChatMessageDTO),
       stagedChanges: changes.map(toStagedChangeDTO),
+      appArtifacts: artifacts.map(toAppArtifactDTO),
     });
   } catch (error) {
     console.error("GET /api/sessions/[id] error:", error);

@@ -92,6 +92,33 @@ function initializeSqlite(): Database.Database {
 
     CREATE INDEX IF NOT EXISTS idx_staged_changes_session_status
       ON staged_changes(session_id, status);
+
+    CREATE TABLE IF NOT EXISTS app_artifacts (
+      id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+      version INTEGER NOT NULL DEFAULT 1,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      files_json TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_app_artifacts_session_version
+      ON app_artifacts(session_id, version);
+
+    CREATE TABLE IF NOT EXISTS published_apps (
+      id TEXT PRIMARY KEY,
+      artifact_id TEXT REFERENCES app_artifacts(id) ON DELETE SET NULL,
+      session_id TEXT REFERENCES sessions(id) ON DELETE SET NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      version INTEGER NOT NULL DEFAULT 1,
+      files_json TEXT NOT NULL,
+      published_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_published_apps_published_at
+      ON published_apps(published_at DESC);
   `);
 
   // Idempotent column migrations for existing local SQLite databases

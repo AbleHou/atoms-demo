@@ -70,6 +70,18 @@ export const SLASH_COMMANDS: SlashCommandDef[] = [
     category: "workspace",
   },
   {
+    name: "preview",
+    usage: "/preview",
+    description: "打开右侧可视化 Web 应用预览沙箱",
+    category: "workspace",
+  },
+  {
+    name: "apps",
+    usage: "/apps",
+    description: "打开「应用展示」广场，体验所有已发布的可视化应用",
+    category: "workspace",
+  },
+  {
     name: "review",
     usage: "/review [PR编号]",
     description: "让 Agent 审查指定 PR（或当前暂存的 Diff 改动）",

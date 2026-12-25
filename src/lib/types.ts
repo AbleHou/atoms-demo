@@ -129,6 +129,32 @@ export interface ChatMessageDTO {
   createdAt: number;
 }
 
+export interface AppArtifactFile {
+  path: string;
+  content: string;
+}
+
+export interface AppArtifactDTO {
+  id: string;
+  sessionId: string;
+  version: number;
+  title: string;
+  description: string;
+  files: AppArtifactFile[];
+  createdAt: number;
+}
+
+export interface PublishedAppDTO {
+  id: string;
+  artifactId: string | null;
+  sessionId: string | null;
+  title: string;
+  description: string;
+  version: number;
+  files: AppArtifactFile[];
+  publishedAt: number;
+}
+
 export interface StagedChangeDTO {
   id: string;
   sessionId: string;
@@ -212,5 +238,6 @@ export type AgentSSEEvent =
     }
   | { type: "staged_changes_updated"; changes: StagedChangeDTO[] }
   | { type: "plan_updated"; plan: SessionPlanStep[] }
+  | { type: "app_artifact_created"; artifact: AppArtifactDTO }
   | { type: "error"; message: string }
   | { type: "done"; status: "completed" | "awaiting_approval" | "aborted" | "error" };

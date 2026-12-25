@@ -13,6 +13,9 @@ import {
   GitBranch,
   GitPullRequest,
   Loader2,
+  Maximize2,
+  MonitorPlay,
+  Rocket,
   ShieldAlert,
   Sparkles,
   TerminalSquare,
@@ -39,6 +42,11 @@ interface MessageTimelineProps {
   onOpenIntegrations: () => void;
   onOpenRepoPicker: () => void;
   onLaunchDemo: () => void;
+  onOpenAppPreview: (artifactId?: string, fullscreen?: boolean) => void;
+  publishedArtifactIds: Set<string>;
+  publishingArtifactId: string | null;
+  onPublishArtifact: (artifactId: string) => Promise<void>;
+  onOpenGallery: () => void;
   onResolveApproval: (
     messageId: string,
     decisions: Array<{
@@ -331,6 +339,11 @@ export function MessageTimeline({
   onOpenIntegrations,
   onOpenRepoPicker,
   onLaunchDemo,
+  onOpenAppPreview,
+  publishedArtifactIds,
+  publishingArtifactId,
+  onPublishArtifact,
+  onOpenGallery,
   onResolveApproval,
 }: MessageTimelineProps) {
   const toolResultByCallId = useMemo(() => {
@@ -417,6 +430,12 @@ export function MessageTimeline({
     const starterPrompts = isDemo
       ? [
           {
+            title: "生成并预览交互式 Web 应用（可视化成品）",
+            desc: "体验智能体规划 → 多文件前端代码生成 → 沙箱实时交互预览与全屏运行",
+            prompt:
+              "请帮我生成一个交互式研发任务看板与番茄钟专注 Web 应用（AtomBoard），支持新建任务、切换状态列、优先级筛选与实时计时器，并发布到可视化预览沙箱。",
+          },
+          {
             title: "排查并修复 Issue #12（完整闭环）",
             desc: "体验深度思考 → 读代码 → 生成 3 文件 Unified Diff → 人工审批 → 原子提 PR",
             prompt:
@@ -464,16 +483,16 @@ export function MessageTimeline({
         ]
       : [
           {
+            title: "生成可视化 Web 应用（实时预览）",
+            desc: "输入应用需求，由 Agent 生成多文件源码并在沙箱中直接交互预览",
+            prompt:
+              "请帮我生成一个高颜值交互式番茄钟 + 待办事项管理 Web 应用，支持自定义专注时长、任务增删勾选与今日统计，并调用 workspace_publish_app 发布到可视化预览沙箱。",
+          },
+          {
             title: "设计系统架构",
             desc: "直接开始技术讨论、架构设计与代码生成",
             prompt:
               "帮我设计一个高并发任务队列系统的 TypeScript 核心接口与状态机流转方案。",
-          },
-          {
-            title: "代码重构建议",
-            desc: "粘贴任意代码片段，让 My Atoms 进行审查与优化",
-            prompt:
-              "请分享你在设计 Next.js + OpenAI Tool Calling Agent 时的最佳实践和常见坑点。",
           },
         ];
 
@@ -726,15 +745,123 @@ export function MessageTimeline({
 
                 {msg.toolCalls && msg.toolCalls.length > 0 && (
                   <div className="mt-2.5 space-y-2">
-                    {msg.toolCalls.map((tc) => (
-                      <ToolCallCard
-                        key={tc.id}
-                        toolName={tc.function.name}
-                        argsJson={tc.function.arguments}
-                        resultMsg={toolResultByCallId.get(tc.id)}
-                        pending={pendingMap.get(tc.id)}
-                      />
-                    ))}
+                    {msg.toolCalls.map((tc) => {
+                      const resMsg = toolResultByCallId.get(tc.id);
+                      const publishedApp =
+                        tc.function.name === "workspace_publish_app" &&
+                        resMsg &&
+                        !resMsg.metadata?.isError
+                          ? safeJsonParse<{
+                              ok?: boolean;
+                              artifactId?: string;
+                              version?: number;
+                              title?: string;
+                              files?: string[];
+                            } | null>(resMsg.content, null)
+                          : null;
+
+                      return (
+                        <React.Fragment key={tc.id}>
+                          <ToolCallCard
+                            toolName={tc.function.name}
+                            argsJson={tc.function.arguments}
+                            resultMsg={resMsg}
+                            pending={pendingMap.get(tc.id)}
+                          />
+                          {publishedApp?.ok && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/12 via-[#101827] to-indigo-500/10 p-3.5 shadow-md">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-300">
+                                  <MonitorPlay className="h-4.5 w-4.5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="truncate text-xs font-semibold text-white">
+                                      {publishedApp.title || "已生成可视化 Web 应用"}
+                                    </span>
+                                    {publishedApp.version && (
+                                      <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                                        v{publishedApp.version}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {publishedApp.files &&
+                                    publishedApp.files.length > 0 && (
+                                      <div className="mt-1 flex flex-wrap gap-1">
+                                        {publishedApp.files.map((fp) => (
+                                          <span
+                                            key={fp}
+                                            className="rounded border border-[#243047] bg-[#0b101a] px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
+                                          >
+                                            {fp}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+                                </div>
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onOpenAppPreview(publishedApp.artifactId, false)
+                                  }
+                                  className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 transition-colors"
+                                >
+                                  <MonitorPlay className="h-3.5 w-3.5" />
+                                  打开预览
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onOpenAppPreview(publishedApp.artifactId, true)
+                                  }
+                                  className="flex items-center gap-1 rounded-lg border border-[#2a3650] bg-[#141c2d] px-2.5 py-1.5 text-xs text-slate-200 hover:bg-[#1c263d] transition-colors"
+                                >
+                                  <Maximize2 className="h-3.5 w-3.5" />
+                                  全屏
+                                </button>
+                                {publishedApp.artifactId &&
+                                  (publishedArtifactIds.has(
+                                    publishedApp.artifactId
+                                  ) ? (
+                                    <button
+                                      type="button"
+                                      onClick={onOpenGallery}
+                                      className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                                    >
+                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      已发布
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        publishingArtifactId ===
+                                        publishedApp.artifactId
+                                      }
+                                      onClick={() =>
+                                        void onPublishArtifact(
+                                          publishedApp.artifactId!
+                                        )
+                                      }
+                                      className="flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50 transition-colors"
+                                    >
+                                      {publishingArtifactId ===
+                                      publishedApp.artifactId ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                      ) : (
+                                        <Rocket className="h-3.5 w-3.5" />
+                                      )}
+                                      发布应用
+                                    </button>
+                                  ))}
+                              </div>
+                            </div>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
                   </div>
                 )}
 

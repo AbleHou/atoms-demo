@@ -78,8 +78,37 @@ export const stagedChanges = sqliteTable("staged_changes", {
   updatedAt: integer("updated_at").notNull(),
 });
 
+export const appArtifacts = sqliteTable("app_artifacts", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id")
+    .notNull()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  version: integer("version").notNull().default(1),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  filesJson: text("files_json").notNull(), // JSON array of { path, content }
+  createdAt: integer("created_at").notNull(),
+});
+
+export const publishedApps = sqliteTable("published_apps", {
+  id: text("id").primaryKey(),
+  artifactId: text("artifact_id").references(() => appArtifacts.id, {
+    onDelete: "set null",
+  }),
+  sessionId: text("session_id").references(() => sessions.id, {
+    onDelete: "set null",
+  }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  version: integer("version").notNull().default(1),
+  filesJson: text("files_json").notNull(),
+  publishedAt: integer("published_at").notNull(),
+});
+
 export type ModelConfigRow = typeof modelConfigs.$inferSelect;
 export type IntegrationRow = typeof integrations.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 export type StagedChangeRow = typeof stagedChanges.$inferSelect;
+export type AppArtifactRow = typeof appArtifacts.$inferSelect;
+export type PublishedAppRow = typeof publishedApps.$inferSelect;

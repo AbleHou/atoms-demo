@@ -15,12 +15,14 @@ import {
   GitBranch,
   GitPullRequest,
   Loader2,
+  MonitorPlay,
   RefreshCw,
   Search,
   Send,
   Trash2,
 } from "lucide-react";
 import type {
+  AppArtifactDTO,
   ChatMessageDTO,
   GitHubIssueSummary,
   GitHubTreeItem,
@@ -29,9 +31,10 @@ import type {
 } from "@/lib/types";
 import { DiffViewer } from "./DiffViewer";
 import { TraceInspector } from "./TraceInspector";
+import { PreviewInspector } from "./PreviewInspector";
 import { cn } from "@/lib/utils";
 
-export type InspectorTab = "files" | "changes" | "issues" | "trace";
+export type InspectorTab = "files" | "changes" | "issues" | "trace" | "preview";
 
 interface WorkspaceInspectorProps {
   session: SessionSummary | null;
@@ -40,9 +43,19 @@ interface WorkspaceInspectorProps {
   compacting: boolean;
   githubConnected: boolean;
   stagedChanges: StagedChangeDTO[];
+  appArtifacts: AppArtifactDTO[];
+  selectedArtifactId: string | null;
+  onSelectArtifact: (id: string) => void;
+  publishedArtifactIds: Set<string>;
+  publishingArtifactId: string | null;
+  onPublishArtifact: (artifactId: string) => Promise<void>;
+  onOpenGallery: () => void;
+  previewFullscreen: boolean;
+  onSetPreviewFullscreen: (open: boolean) => void;
   activeTab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
   onCompactSession: () => Promise<void>;
+  onQuickPrompt: (prompt: string) => void;
   onOpenRepoPicker: () => void;
   onOpenIntegrations: () => void;
   onInjectPrompt: (
@@ -107,9 +120,19 @@ export function WorkspaceInspector({
   compacting,
   githubConnected,
   stagedChanges,
+  appArtifacts,
+  selectedArtifactId,
+  onSelectArtifact,
+  publishedArtifactIds,
+  publishingArtifactId,
+  onPublishArtifact,
+  onOpenGallery,
+  previewFullscreen,
+  onSetPreviewFullscreen,
   activeTab,
   onTabChange,
   onCompactSession,
+  onQuickPrompt,
   onOpenRepoPicker,
   onOpenIntegrations,
   onInjectPrompt,
@@ -398,15 +421,15 @@ export function WorkspaceInspector({
   }
 
   return (
-    <aside className="flex h-full w-[420px] shrink-0 flex-col border-l border-[#1d2332] bg-[#0c0f16]">
+    <aside className="flex h-full w-[460px] shrink-0 flex-col border-l border-[#1d2332] bg-[#0c0f16]">
       {/* Tab Bar */}
       <div className="flex items-center justify-between border-b border-[#1b2230] px-2 pt-2">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 overflow-x-auto">
           <button
             type="button"
             onClick={() => onTabChange("files")}
             className={cn(
-              "flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+              "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "files"
                 ? "border-indigo-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
@@ -419,7 +442,7 @@ export function WorkspaceInspector({
             type="button"
             onClick={() => onTabChange("changes")}
             className={cn(
-              "flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+              "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "changes"
                 ? "border-indigo-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
@@ -437,7 +460,7 @@ export function WorkspaceInspector({
             type="button"
             onClick={() => onTabChange("issues")}
             className={cn(
-              "flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
+              "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "issues"
                 ? "border-indigo-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
@@ -450,7 +473,7 @@ export function WorkspaceInspector({
             type="button"
             onClick={() => onTabChange("trace")}
             className={cn(
-              "flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
+              "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "trace"
                 ? "border-indigo-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
@@ -467,9 +490,32 @@ export function WorkspaceInspector({
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
             )}
           </button>
+          <button
+            type="button"
+            onClick={() => onTabChange("preview")}
+            className={cn(
+              "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
+              activeTab === "preview"
+                ? "border-emerald-500 text-white"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            )}
+          >
+            <MonitorPlay
+              className={cn(
+                "h-3.5 w-3.5",
+                appArtifacts.length > 0 && "text-emerald-400"
+              )}
+            />
+            <span>Preview</span>
+            {appArtifacts.length > 0 && (
+              <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9.5px] text-emerald-300">
+                v{appArtifacts[appArtifacts.length - 1].version}
+              </span>
+            )}
+          </button>
         </div>
 
-        {owner && repo && activeTab !== "trace" && (
+        {owner && repo && activeTab !== "trace" && activeTab !== "preview" && (
           <button
             type="button"
             onClick={() =>
@@ -483,7 +529,7 @@ export function WorkspaceInspector({
         )}
       </div>
 
-      {/* Trace Tab works regardless of GitHub connection */}
+      {/* Trace & Preview Tabs work regardless of GitHub connection */}
       {activeTab === "trace" ? (
         <TraceInspector
           session={session}
@@ -491,6 +537,19 @@ export function WorkspaceInspector({
           isStreaming={isStreaming}
           compacting={compacting}
           onCompact={onCompactSession}
+        />
+      ) : activeTab === "preview" ? (
+        <PreviewInspector
+          artifacts={appArtifacts}
+          selectedArtifactId={selectedArtifactId}
+          onSelectArtifact={onSelectArtifact}
+          publishedArtifactIds={publishedArtifactIds}
+          publishingArtifactId={publishingArtifactId}
+          onPublishArtifact={onPublishArtifact}
+          onOpenGallery={onOpenGallery}
+          fullscreen={previewFullscreen}
+          onSetFullscreen={onSetPreviewFullscreen}
+          onQuickPrompt={onQuickPrompt}
         />
       ) : !effectiveConnected ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">

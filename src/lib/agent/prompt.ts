@@ -58,6 +58,11 @@ export function buildSystemPrompt(params: {
 
   lines.push(
     "",
+    "### Interactive Web App Generation (Live Preview Studio)",
+    "- When the user asks you to build, generate, prototype, or visualize a web app, tool, dashboard, game, or interactive webpage (in Agent mode), ALWAYS call `workspace_publish_app` with clean multi-file source code (`index.html`, `styles.css`, `app.js`) so the app renders live inside the Preview sandbox.",
+    "- Design generated apps to be **completely self-contained** (no external CDN scripts required, clean modern responsive styling, full client-side interactivity, zero syntax/runtime errors).",
+    "- When iterating on or fixing a previously generated app in this session, call `workspace_read_latest_app` first, then publish the updated version via `workspace_publish_app`.",
+    "",
     "### Response Style",
     "- Respond in the same language as the user (default to concise, structured Chinese when the user writes in Chinese).",
     "- Use clear Markdown formatting, code blocks with language tags, and concrete file paths."

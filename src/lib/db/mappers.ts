@@ -1,16 +1,21 @@
 import type {
+  AppArtifactRow,
   IntegrationRow,
   MessageRow,
   ModelConfigRow,
+  PublishedAppRow,
   SessionRow,
   StagedChangeRow,
 } from "./schema";
 import type {
+  AppArtifactDTO,
+  AppArtifactFile,
   ChatMessageDTO,
   GitHubIntegrationMetadata,
   MessageMetadata,
   PublicIntegration,
   PublicModelConfig,
+  PublishedAppDTO,
   SessionPlanStep,
   SessionSummary,
   StagedChangeDTO,
@@ -112,5 +117,30 @@ export function toStagedChangeDTO(row: StagedChangeRow): StagedChangeDTO {
     status: row.status as StagedChangeDTO["status"],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+  };
+}
+
+export function toAppArtifactDTO(row: AppArtifactRow): AppArtifactDTO {
+  return {
+    id: row.id,
+    sessionId: row.sessionId,
+    version: row.version,
+    title: row.title,
+    description: row.description,
+    files: safeJsonParse<AppArtifactFile[]>(row.filesJson, []),
+    createdAt: row.createdAt,
+  };
+}
+
+export function toPublishedAppDTO(row: PublishedAppRow): PublishedAppDTO {
+  return {
+    id: row.id,
+    artifactId: row.artifactId ?? null,
+    sessionId: row.sessionId ?? null,
+    title: row.title,
+    description: row.description,
+    version: row.version,
+    files: safeJsonParse<AppArtifactFile[]>(row.filesJson, []),
+    publishedAt: row.publishedAt,
   };
 }

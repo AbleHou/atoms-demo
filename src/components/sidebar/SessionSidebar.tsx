@@ -7,6 +7,8 @@ import {
   Edit3,
   FlaskConical,
   GitBranch,
+  LayoutGrid,
+  MessageSquare,
   MessageSquarePlus,
   Pin,
   Plug,
@@ -23,6 +25,9 @@ import type {
 import { cn, formatRelativeTime } from "@/lib/utils";
 
 interface SessionSidebarProps {
+  activeNav: "workbench" | "apps";
+  onChangeNav: (nav: "workbench" | "apps") => void;
+  publishedAppsCount: number;
   sessions: SessionSummary[];
   activeSessionId: string | null;
   models: PublicModelConfig[];
@@ -38,6 +43,9 @@ interface SessionSidebarProps {
 }
 
 export function SessionSidebar({
+  activeNav,
+  onChangeNav,
+  publishedAppsCount,
   sessions,
   activeSessionId,
   models,
@@ -95,6 +103,43 @@ export function SessionSidebar({
             </div>
             <p className="text-[10px] text-slate-500">Web AI Agent Workbench</p>
           </div>
+        </div>
+      </div>
+
+      {/* Top-Left Primary Navigation Menu: Workbench vs App Gallery */}
+      <div className="border-b border-[#1b2230] px-3 py-2">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#1f2738] bg-[#0a0d14] p-1">
+          <button
+            type="button"
+            onClick={() => onChangeNav("workbench")}
+            className={cn(
+              "flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-all",
+              activeNav === "workbench"
+                ? "bg-[#192133] text-white shadow-sm"
+                : "text-slate-400 hover:text-slate-200"
+            )}
+          >
+            <MessageSquare className="h-3.5 w-3.5 text-indigo-400" />
+            <span>工作台</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeNav("apps")}
+            className={cn(
+              "flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-all",
+              activeNav === "apps"
+                ? "bg-[#192133] text-white shadow-sm"
+                : "text-slate-400 hover:text-slate-200"
+            )}
+          >
+            <LayoutGrid className="h-3.5 w-3.5 text-emerald-400" />
+            <span>应用展示</span>
+            {publishedAppsCount > 0 && (
+              <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9.5px] text-emerald-300">
+                {publishedAppsCount}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
