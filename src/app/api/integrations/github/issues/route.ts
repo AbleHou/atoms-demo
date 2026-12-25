@@ -3,6 +3,7 @@ import {
   getOctokitOrThrow,
   listIssuesOrPrs,
 } from "@/lib/connectors/github/client";
+import { DEMO_ISSUES, DEMO_PRS, isDemoRepo } from "@/lib/demo/sandbox-repo";
 
 export async function GET(req: Request) {
   try {
@@ -19,6 +20,12 @@ export async function GET(req: Request) {
         { error: "缺少 owner 或 repo 参数" },
         { status: 400 }
       );
+    }
+
+    if (isDemoRepo(owner, repo)) {
+      return NextResponse.json({
+        items: kind === "pulls" ? DEMO_PRS : DEMO_ISSUES,
+      });
     }
 
     const octokit = await getOctokitOrThrow();

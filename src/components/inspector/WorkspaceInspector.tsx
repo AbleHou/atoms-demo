@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Activity,
   AlertCircle,
   CheckCircle2,
   ChevronDown,
@@ -20,22 +21,28 @@ import {
   Trash2,
 } from "lucide-react";
 import type {
+  ChatMessageDTO,
   GitHubIssueSummary,
   GitHubTreeItem,
   SessionSummary,
   StagedChangeDTO,
 } from "@/lib/types";
 import { DiffViewer } from "./DiffViewer";
+import { TraceInspector } from "./TraceInspector";
 import { cn } from "@/lib/utils";
 
-export type InspectorTab = "files" | "changes" | "issues";
+export type InspectorTab = "files" | "changes" | "issues" | "trace";
 
 interface WorkspaceInspectorProps {
   session: SessionSummary | null;
+  messages: ChatMessageDTO[];
+  isStreaming: boolean;
+  compacting: boolean;
   githubConnected: boolean;
   stagedChanges: StagedChangeDTO[];
   activeTab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
+  onCompactSession: () => Promise<void>;
   onOpenRepoPicker: () => void;
   onOpenIntegrations: () => void;
   onInjectPrompt: (
@@ -95,10 +102,14 @@ function buildHierarchy(items: GitHubTreeItem[]): TreeNode[] {
 
 export function WorkspaceInspector({
   session,
+  messages,
+  isStreaming,
+  compacting,
   githubConnected,
   stagedChanges,
   activeTab,
   onTabChange,
+  onCompactSession,
   onOpenRepoPicker,
   onOpenIntegrations,
   onInjectPrompt,
@@ -135,6 +146,7 @@ export function WorkspaceInspector({
   const owner = session?.repoOwner;
   const repo = session?.repoName;
   const ref = session?.workingBranch || session?.baseBranch || "main";
+  const effectiveConnected = githubConnected || Boolean(session?.isDemo);
 
   useEffect(() => {
     setSelectedFilePath(null);
@@ -147,18 +159,18 @@ export function WorkspaceInspector({
     } else {
       setBranchName(`atoms/update-${Date.now().toString().slice(-4)}`);
     }
-    if (owner && repo && githubConnected) {
+    if (owner && repo && effectiveConnected) {
       loadTree();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.id, owner, repo, ref, githubConnected]);
+  }, [session?.id, owner, repo, ref, effectiveConnected]);
 
   useEffect(() => {
-    if (activeTab === "issues" && owner && repo && githubConnected) {
+    if (activeTab === "issues" && owner && repo && effectiveConnected) {
       loadIssues();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, issueKind, owner, repo, githubConnected]);
+  }, [activeTab, issueKind, owner, repo, effectiveConnected]);
 
   async function loadTree() {
     if (!owner || !repo) return;
@@ -425,18 +437,39 @@ export function WorkspaceInspector({
             type="button"
             onClick={() => onTabChange("issues")}
             className={cn(
-              "flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors",
+              "flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "issues"
                 ? "border-indigo-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             )}
           >
             <GitPullRequest className="h-3.5 w-3.5" />
-            Issues / PRs
+            Issues
+          </button>
+          <button
+            type="button"
+            onClick={() => onTabChange("trace")}
+            className={cn(
+              "flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
+              activeTab === "trace"
+                ? "border-indigo-500 text-white"
+                : "border-transparent text-slate-400 hover:text-slate-200"
+            )}
+          >
+            <Activity
+              className={cn(
+                "h-3.5 w-3.5",
+                isStreaming && "text-indigo-400"
+              )}
+            />
+            <span>Trace</span>
+            {isStreaming && (
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+            )}
           </button>
         </div>
 
-        {owner && repo && (
+        {owner && repo && activeTab !== "trace" && (
           <button
             type="button"
             onClick={() =>
@@ -450,8 +483,16 @@ export function WorkspaceInspector({
         )}
       </div>
 
-      {/* Empty States when GitHub not connected or repo not bound */}
-      {!githubConnected ? (
+      {/* Trace Tab works regardless of GitHub connection */}
+      {activeTab === "trace" ? (
+        <TraceInspector
+          session={session}
+          messages={messages}
+          isStreaming={isStreaming}
+          compacting={compacting}
+          onCompact={onCompactSession}
+        />
+      ) : !effectiveConnected ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#242d40] bg-[#121723] text-indigo-400">
             <GitBranch className="h-6 w-6" />

@@ -1,5 +1,7 @@
 import { getStoredGitHubConfig } from "./github/client";
 import { buildGitHubTools } from "./github/tools";
+import { buildCoreWorkspaceTools } from "./workspace-tools";
+import { isDemoRepo } from "@/lib/demo/sandbox-repo";
 import type {
   AgentTool,
   Connector,
@@ -23,8 +25,14 @@ const githubConnector: Connector = {
     ],
   },
   getTools: async (ctx: ToolExecutionContext) => {
+    if (!ctx.repoOwner || !ctx.repoName) {
+      return [];
+    }
+    if (isDemoRepo(ctx.repoOwner, ctx.repoName)) {
+      return buildGitHubTools(ctx);
+    }
     const cfg = await getStoredGitHubConfig();
-    if (!cfg || !ctx.repoOwner || !ctx.repoName) {
+    if (!cfg) {
       return [];
     }
     return buildGitHubTools(ctx);
@@ -64,8 +72,9 @@ const ACTIVE_CONNECTORS: Connector[] = [githubConnector];
 export async function getActiveToolsForSession(
   ctx: ToolExecutionContext
 ): Promise<AgentTool[]> {
+  const coreTools = ctx.mode === "agent" ? buildCoreWorkspaceTools() : [];
   const toolArrays = await Promise.all(
     ACTIVE_CONNECTORS.map((connector) => connector.getTools(ctx))
   );
-  return toolArrays.flat();
+  return [...coreTools, ...toolArrays.flat()];
 }

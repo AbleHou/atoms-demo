@@ -1,0 +1,28 @@
+services:
+  atoms:
+    image: registry.cn-shenzhen.aliyuncs.com/able-web/atoms:${ATOMS_TAG:-latest}
+    container_name: atoms
+    expose:
+      - "3000"
+    environment:
+      - NODE_ENV=production
+      - DATA_DIR=/app/data
+    volumes:
+      - atoms-data:/app/data
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:stable
+    container_name: nginx
+    depends_on:
+      - atoms
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ssl:/usr/share/nginx/ssl:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+
+volumes:
+  atoms-data:

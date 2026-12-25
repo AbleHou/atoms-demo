@@ -13,6 +13,7 @@ import {
   createPullRequest,
   getOctokitOrThrow,
 } from "@/lib/connectors/github/client";
+import { isDemoRepo } from "@/lib/demo/sandbox-repo";
 
 const manualCommitSchema = z.object({
   branchName: z.string().trim().min(1, "请填写目标分支名"),
@@ -107,6 +108,46 @@ export async function POST(
     }
 
     const baseBranch = session.baseBranch || "main";
+
+    if (isDemoRepo(session.repoOwner, session.repoName)) {
+      const fakeSha = `demo${Date.now().toString(16).slice(-7)}a91f`;
+      await markChangesCommitted(
+        id,
+        staged.map((s) => s.id)
+      );
+      await db
+        .update(sessions)
+        .set({
+          workingBranch: parsed.data.branchName,
+          updatedAt: Date.now(),
+        })
+        .where(eq(sessions.id, id));
+
+      const pullRequest =
+        parsed.data.createPr && parsed.data.branchName !== baseBranch
+          ? {
+              number: 19,
+              title: parsed.data.prTitle || parsed.data.commitMessage,
+              htmlUrl: `https://github.com/${session.repoOwner}/${session.repoName}/pull/19`,
+              state: "open",
+            }
+          : null;
+
+      return NextResponse.json({
+        ok: true,
+        simulated: true,
+        commit: {
+          branch: parsed.data.branchName,
+          branchCreated: true,
+          commitSha: fakeSha,
+          commitUrl: `https://github.com/${session.repoOwner}/${session.repoName}/commit/${fakeSha}`,
+          filesCount: staged.length,
+        },
+        pullRequest,
+        changes: [],
+      });
+    }
+
     const octokit = await getOctokitOrThrow();
     const commit = await commitChangesAtomically(octokit, {
       owner: session.repoOwner,

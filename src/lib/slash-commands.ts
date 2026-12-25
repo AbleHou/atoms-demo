@@ -14,6 +14,12 @@ export const SLASH_COMMANDS: SlashCommandDef[] = [
     category: "session",
   },
   {
+    name: "compact",
+    usage: "/compact",
+    description: "压缩早期上下文为高密度摘要，释放 Token 预算",
+    category: "session",
+  },
+  {
     name: "new",
     usage: "/new [标题]",
     description: "快速新建一个会话，可选附带会话标题",
@@ -58,11 +64,23 @@ export const SLASH_COMMANDS: SlashCommandDef[] = [
     category: "workspace",
   },
   {
+    name: "trace",
+    usage: "/trace",
+    description: "打开右侧 Agent 执行瀑布图与 Token 可观测性面板",
+    category: "workspace",
+  },
+  {
     name: "review",
     usage: "/review [PR编号]",
     description: "让 Agent 审查指定 PR（或当前暂存的 Diff 改动）",
     category: "agent",
     acceptsArgs: true,
+  },
+  {
+    name: "demo",
+    usage: "/demo",
+    description: "一键启动内置 Demo 沙箱（免配 Key 体验完整 Diff 与 PR 审批流）",
+    category: "workspace",
   },
   {
     name: "help",

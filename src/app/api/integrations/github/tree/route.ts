@@ -3,6 +3,7 @@ import {
   getOctokitOrThrow,
   getRepoTree,
 } from "@/lib/connectors/github/client";
+import { getDemoRepoTree, isDemoRepo } from "@/lib/demo/sandbox-repo";
 
 export async function GET(req: Request) {
   try {
@@ -17,6 +18,10 @@ export async function GET(req: Request) {
         { error: "缺少 owner 或 repo 参数" },
         { status: 400 }
       );
+    }
+
+    if (isDemoRepo(owner, repo)) {
+      return NextResponse.json(getDemoRepoTree(path));
     }
 
     const octokit = await getOctokitOrThrow();

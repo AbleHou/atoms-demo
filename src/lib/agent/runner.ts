@@ -9,12 +9,20 @@ import { getStoredGitHubConfig } from "@/lib/connectors/github/client";
 import type { AgentTool, ToolExecutionContext } from "@/lib/connectors/types";
 import { listStagedChanges } from "@/lib/workspace/staging";
 import { buildSystemPrompt } from "./prompt";
+import {
+  buildFallbackUsage,
+  estimateMessagesPromptTokens,
+} from "./telemetry";
+import { runDemoAgentLoop } from "@/lib/demo/sandbox-agent";
+import { isDemoRepo } from "@/lib/demo/sandbox-repo";
 import { safeJsonParse } from "@/lib/utils";
 import type {
   AgentSSEEvent,
   MessageMetadata,
+  MessageTraceMetrics,
   PendingApproval,
   StoredToolCall,
+  TokenUsageStats,
 } from "@/lib/types";
 
 const MAX_AGENT_STEPS = 12;
@@ -106,12 +114,15 @@ export async function executeToolAndPersist(params: {
   let output = "";
   let isError = false;
   let stagedChanged = false;
+  let planUpdated: import("@/lib/types").SessionPlanStep[] | undefined;
+  const startedAt = Date.now();
 
   try {
     const res = await tool.execute(args, ctx);
     output = res.content;
     isError = Boolean(res.isError);
     stagedChanged = Boolean(res.stagedChanged);
+    planUpdated = res.planUpdated;
 
     if (res.sessionPatch?.workingBranch !== undefined) {
       await db
@@ -134,6 +145,13 @@ export async function executeToolAndPersist(params: {
     }`;
   }
 
+  const endedAt = Date.now();
+  const toolTrace: MessageTraceMetrics = {
+    startedAt,
+    endedAt,
+    durationMs: Math.max(1, endedAt - startedAt),
+  };
+
   // Persist tool result message
   await db.insert(messages).values({
     id: nanoid(12),
@@ -148,8 +166,9 @@ export async function executeToolAndPersist(params: {
     metadataJson: JSON.stringify({
       riskLevel: tool.riskLevel,
       isError,
+      trace: toolTrace,
     } satisfies MessageMetadata),
-    createdAt: Date.now(),
+    createdAt: endedAt,
   });
 
   emit({
@@ -159,6 +178,7 @@ export async function executeToolAndPersist(params: {
     toolName: tool.name,
     result: output,
     isError,
+    trace: toolTrace,
   });
 
   if (stagedChanged) {
@@ -167,6 +187,14 @@ export async function executeToolAndPersist(params: {
     emit({
       type: "session_updated",
       session: { stagedCount: changes.length },
+    });
+  }
+
+  if (planUpdated) {
+    emit({ type: "plan_updated", plan: planUpdated });
+    emit({
+      type: "session_updated",
+      session: { plan: planUpdated },
     });
   }
 }
@@ -187,6 +215,12 @@ export async function runAgentLoop(params: {
   if (!session) {
     emit({ type: "error", message: "会话不存在。" });
     emit({ type: "done", status: "error" });
+    return;
+  }
+
+  // Built-in Zero-Key Demo Sandbox runtime when session uses demo engine (no explicit real model selected)
+  if (session.isDemo && !session.modelConfigId) {
+    await runDemoAgentLoop({ sessionId, signal, emit });
     return;
   }
 
@@ -244,13 +278,18 @@ export async function runAgentLoop(params: {
     const systemPrompt = buildSystemPrompt({
       session: freshSession,
       customSystemPrompt: modelConfig.systemPrompt,
-      hasGitHub: Boolean(githubCfg),
+      hasGitHub:
+        Boolean(githubCfg) ||
+        isDemoRepo(freshSession.repoOwner, freshSession.repoName),
       stagedChanges: staged,
     });
 
     const openaiMessages = buildOpenAIMessages(systemPrompt, historyRows);
     const assistantMessageId = nanoid(12);
     const createdAt = Date.now();
+    const llmStartedAt = createdAt;
+    let firstTokenAt: number | null = null;
+    let streamUsage: TokenUsageStats | null = null;
 
     emit({ type: "assistant_start", messageId: assistantMessageId, step });
 
@@ -264,25 +303,55 @@ export async function runAgentLoop(params: {
     >();
 
     try {
-      const stream = await client.chat.completions.create(
-        {
-          model: modelConfig.model,
-          messages: openaiMessages,
-          tools:
-            activeTools.length > 0
-              ? activeTools.map((t) => t.schema)
-              : undefined,
-          temperature: modelConfig.temperature,
-          ...(modelConfig.maxTokens > 0
-            ? { max_tokens: modelConfig.maxTokens }
-            : {}),
-          stream: true,
-        },
-        { signal }
-      );
+      const baseReq = {
+        model: modelConfig.model,
+        messages: openaiMessages,
+        tools:
+          activeTools.length > 0
+            ? activeTools.map((t) => t.schema)
+            : undefined,
+        temperature: modelConfig.temperature,
+        ...(modelConfig.maxTokens > 0
+          ? { max_tokens: modelConfig.maxTokens }
+          : {}),
+        stream: true as const,
+      };
+
+      let stream;
+      try {
+        stream = await client.chat.completions.create(
+          {
+            ...baseReq,
+            stream_options: { include_usage: true },
+          },
+          { signal }
+        );
+      } catch (firstErr) {
+        if (signal.aborted) throw firstErr;
+        // Fallback for OpenAI-compatible gateways that reject stream_options
+        stream = await client.chat.completions.create(baseReq, { signal });
+      }
 
       for await (const chunk of stream) {
         if (signal.aborted) break;
+
+        if (chunk.usage) {
+          const u = chunk.usage as {
+            prompt_tokens?: number;
+            completion_tokens?: number;
+            total_tokens?: number;
+            completion_tokens_details?: { reasoning_tokens?: number };
+          };
+          streamUsage = {
+            promptTokens: u.prompt_tokens ?? 0,
+            completionTokens: u.completion_tokens ?? 0,
+            totalTokens:
+              u.total_tokens ??
+              (u.prompt_tokens ?? 0) + (u.completion_tokens ?? 0),
+            reasoningTokens: u.completion_tokens_details?.reasoning_tokens,
+            estimated: false,
+          };
+        }
 
         const choice = chunk.choices?.[0];
         if (!choice) continue;
@@ -303,6 +372,7 @@ export async function runAgentLoop(params: {
 
         const reasoningChunk = delta.reasoning_content || delta.reasoning;
         if (reasoningChunk) {
+          if (firstTokenAt === null) firstTokenAt = Date.now();
           reasoningAcc += reasoningChunk;
           emit({
             type: "reasoning_delta",
@@ -312,6 +382,7 @@ export async function runAgentLoop(params: {
         }
 
         if (delta.content) {
+          if (firstTokenAt === null) firstTokenAt = Date.now();
           // Support models that wrap thinking in <think>...</think>
           let text = delta.content;
           while (text.length > 0) {
@@ -436,8 +507,40 @@ export async function runAgentLoop(params: {
         },
       }));
 
+    const llmEndedAt = Date.now();
+    const resolvedUsage: TokenUsageStats =
+      streamUsage ||
+      buildFallbackUsage({
+        promptTokens: estimateMessagesPromptTokens(openaiMessages),
+        content: contentAcc,
+        reasoning: reasoningAcc,
+        toolCallsJson:
+          assembledToolCalls.length > 0
+            ? JSON.stringify(assembledToolCalls)
+            : "",
+      });
+
+    const llmTrace: MessageTraceMetrics = {
+      step,
+      startedAt: llmStartedAt,
+      endedAt: llmEndedAt,
+      durationMs: Math.max(1, llmEndedAt - llmStartedAt),
+      firstTokenMs:
+        firstTokenAt !== null ? Math.max(1, firstTokenAt - llmStartedAt) : undefined,
+      model: modelConfig.model,
+      usage: resolvedUsage,
+    };
+
+    emit({
+      type: "message_trace",
+      messageId: assistantMessageId,
+      trace: llmTrace,
+    });
+
     if (assembledToolCalls.length === 0) {
-      const metadata: MessageMetadata = {};
+      const metadata: MessageMetadata = {
+        trace: llmTrace,
+      };
       if (finishReason) {
         metadata.finishReason = finishReason;
       }
@@ -521,8 +624,8 @@ export async function runAgentLoop(params: {
       status: messageStatus,
       metadataJson: JSON.stringify(
         pendingApprovals.length > 0
-          ? ({ pendingApprovals } satisfies MessageMetadata)
-          : {}
+          ? ({ pendingApprovals, trace: llmTrace } satisfies MessageMetadata)
+          : ({ trace: llmTrace } satisfies MessageMetadata)
       ),
       createdAt,
     });

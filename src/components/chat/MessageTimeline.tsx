@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowDown,
   Atom,
   Brain,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   FileCode2,
+  FlaskConical,
   GitBranch,
   GitPullRequest,
   Loader2,
@@ -36,6 +38,7 @@ interface MessageTimelineProps {
   onOpenModels: () => void;
   onOpenIntegrations: () => void;
   onOpenRepoPicker: () => void;
+  onLaunchDemo: () => void;
   onResolveApproval: (
     messageId: string,
     decisions: Array<{
@@ -327,6 +330,7 @@ export function MessageTimeline({
   onOpenModels,
   onOpenIntegrations,
   onOpenRepoPicker,
+  onLaunchDemo,
   onResolveApproval,
 }: MessageTimelineProps) {
   const toolResultByCallId = useMemo(() => {
@@ -344,9 +348,94 @@ export function MessageTimeline({
     [messages]
   );
 
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const shouldAutoScrollRef = useRef(true);
+  const prevSessionIdRef = useRef<string | null>(null);
+  const prevMessageCountRef = useRef(0);
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+
+  const scrollToBottom = (smooth = false) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    shouldAutoScrollRef.current = true;
+    setShowScrollToBottom(false);
+    if (smooth) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+  };
+
+  // Build a lightweight fingerprint of streaming content/tool/approval changes so auto-scroll follows every chunk
+  const lastMsg = messages[messages.length - 1];
+  const scrollTriggerKey = `${session?.id ?? ""}:${messages.length}:${
+    lastMsg?.id ?? ""
+  }:${lastMsg?.content.length ?? 0}:${lastMsg?.reasoning.length ?? 0}:${
+    lastMsg?.toolCalls?.length ?? 0
+  }:${lastMsg?.status ?? ""}`;
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+
+    const sessionChanged = prevSessionIdRef.current !== (session?.id ?? null);
+    const userJustSent =
+      messages.length > prevMessageCountRef.current &&
+      messages[messages.length - 1]?.role === "user";
+
+    prevSessionIdRef.current = session?.id ?? null;
+    prevMessageCountRef.current = messages.length;
+
+    if (sessionChanged || userJustSent) {
+      shouldAutoScrollRef.current = true;
+      setShowScrollToBottom(false);
+    }
+
+    if (shouldAutoScrollRef.current) {
+      const raf = requestAnimationFrame(() => {
+        if (scrollContainerRef.current) {
+          scrollContainerRef.current.scrollTop =
+            scrollContainerRef.current.scrollHeight;
+        }
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [scrollTriggerKey, session?.id, messages]);
+
+  const handleTimelineScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom <= 80;
+    shouldAutoScrollRef.current = nearBottom;
+    setShowScrollToBottom(!nearBottom);
+  };
+
   if (visibleMessages.length === 0) {
     const hasRepo = Boolean(session?.repoOwner && session?.repoName);
-    const starterPrompts = hasRepo
+    const isDemo = Boolean(session?.isDemo);
+    const starterPrompts = isDemo
+      ? [
+          {
+            title: "排查并修复 Issue #12（完整闭环）",
+            desc: "体验深度思考 → 读代码 → 生成 3 文件 Unified Diff → 人工审批 → 原子提 PR",
+            prompt:
+              "请排查并修复 Issue #12（高并发场景下的 leaseToken 幂等与租约过期校验），先将修改写入虚拟暂存区供我查看 Diff，再发起修复 PR。",
+          },
+          {
+            title: "Code Review PR #18（审查 + 评论审批）",
+            desc: "读取 PR #18 Diff，定位指数退避算法边界缺陷并请求发布 Review 评论",
+            prompt:
+              "请使用工具读取 PR #18 的变更 Diff 并进行详细 Code Review，然后把审查意见评论到该 PR。",
+          },
+          {
+            title: "梳理任务队列引擎架构",
+            desc: "探索 my-atoms-demo/task-queue-engine 目录结构与状态机实现",
+            prompt:
+              "请先浏览这个仓库的目录结构和核心状态机文件，帮我输出一份清晰的项目架构概览。",
+          },
+        ]
+      : hasRepo
       ? [
           {
             title: "梳理仓库架构",
@@ -401,8 +490,15 @@ export function MessageTimeline({
             你的 Web 版 AI Agent 开发工作台 · 支持任意 OpenAI 兼容模型与纯 GitHub API 远程协作
           </p>
 
-          {/* Onboarding checklist (only while global setup is incomplete) vs. per-session repo quick action */}
-          {!hasModelConfigured || !githubConnected ? (
+          {/* Demo Sandbox Ready Banner OR Onboarding checklist OR per-session repo quick action */}
+          {isDemo ? (
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/12 px-4 py-1.5 text-xs text-cyan-200">
+              <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
+              <span>
+                内置 Demo 沙箱已就绪 · 无需 API Key 或 GitHub PAT，点击下方任意场景立即体验
+              </span>
+            </div>
+          ) : !hasModelConfigured || !githubConnected ? (
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
@@ -459,9 +555,18 @@ export function MessageTimeline({
                 )}
                 3. 绑定仓库
               </button>
+
+              <button
+                type="button"
+                onClick={onLaunchDemo}
+                className="flex items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-xs text-cyan-200 hover:bg-cyan-500/20 transition-colors"
+              >
+                <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
+                或先免 Key 体验沙箱
+              </button>
             </div>
           ) : !hasRepo ? (
-            <div className="mt-5 flex items-center justify-center">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={onOpenRepoPicker}
@@ -472,6 +577,14 @@ export function MessageTimeline({
                 <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] text-indigo-300">
                   /repo
                 </span>
+              </button>
+              <button
+                type="button"
+                onClick={onLaunchDemo}
+                className="flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1.5 text-xs text-cyan-200 hover:bg-cyan-500/18 transition-all"
+              >
+                <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
+                <span>打开 Demo 沙箱</span>
               </button>
             </div>
           ) : null}
@@ -501,8 +614,13 @@ export function MessageTimeline({
   }
 
   return (
-    <div className="flex-1 overflow-y-auto px-5 py-6">
-      <div className="mx-auto max-w-3xl space-y-6">
+    <div className="relative flex flex-1 flex-col overflow-hidden">
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleTimelineScroll}
+        className="flex-1 overflow-y-auto px-5 py-6"
+      >
+        <div className="mx-auto max-w-3xl space-y-6">
         {visibleMessages.map((msg, idx) => {
           const isLast = idx === visibleMessages.length - 1;
 
@@ -546,6 +664,16 @@ export function MessageTimeline({
               </div>
 
               <div className="min-w-0 flex-1">
+                {msg.metadata?.trace?.compacted && (
+                  <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-medium text-emerald-300">
+                    <Sparkles className="h-3 w-3" />
+                    <span>
+                      上下文已压缩（合并 {msg.metadata.trace.compactedMessageCount || 0} 条早期消息 · 节省约{" "}
+                      {(msg.metadata.trace.savedTokensEstimate || 0).toLocaleString()} tokens）
+                    </span>
+                  </div>
+                )}
+
                 {msg.reasoning && (
                   <ReasoningBlock
                     reasoning={msg.reasoning}
@@ -632,11 +760,52 @@ export function MessageTimeline({
                     <span>My Atoms 正在响应...</span>
                   </div>
                 )}
+
+                {!isStreaming &&
+                  msg.metadata?.trace &&
+                  !msg.metadata.trace.compacted && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2.5 font-mono text-[10px] text-slate-500">
+                      {msg.metadata.trace.model && (
+                        <span>{msg.metadata.trace.model}</span>
+                      )}
+                      <span>
+                        {msg.metadata.trace.durationMs < 1000
+                          ? `${msg.metadata.trace.durationMs}ms`
+                          : `${(msg.metadata.trace.durationMs / 1000).toFixed(2)}s`}
+                      </span>
+                      {msg.metadata.trace.firstTokenMs !== undefined && (
+                        <span>
+                          TTFT{" "}
+                          {msg.metadata.trace.firstTokenMs < 1000
+                            ? `${msg.metadata.trace.firstTokenMs}ms`
+                            : `${(msg.metadata.trace.firstTokenMs / 1000).toFixed(2)}s`}
+                        </span>
+                      )}
+                      {msg.metadata.trace.usage && (
+                        <span>
+                          {msg.metadata.trace.usage.estimated ? "~" : ""}
+                          {msg.metadata.trace.usage.totalTokens.toLocaleString()} tok
+                        </span>
+                      )}
+                    </div>
+                  )}
               </div>
             </div>
           );
         })}
+        </div>
       </div>
+
+      {showScrollToBottom && (
+        <button
+          type="button"
+          onClick={() => scrollToBottom(true)}
+          className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-indigo-500/40 bg-[#131929]/95 px-3.5 py-1.5 text-xs font-medium text-indigo-200 shadow-lg backdrop-blur-sm hover:border-indigo-400 hover:bg-[#1a2338] transition-all"
+        >
+          <ArrowDown className="h-3.5 w-3.5 text-indigo-400" />
+          <span>{isStreaming ? "跟随最新输出" : "回到底部"}</span>
+        </button>
+      )}
     </div>
   );
 }

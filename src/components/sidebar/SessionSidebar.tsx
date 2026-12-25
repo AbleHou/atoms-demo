@@ -5,6 +5,7 @@ import {
   Atom,
   Cpu,
   Edit3,
+  FlaskConical,
   GitBranch,
   MessageSquarePlus,
   Pin,
@@ -28,6 +29,7 @@ interface SessionSidebarProps {
   githubIntegration: PublicIntegration | null;
   onSelectSession: (id: string) => void;
   onCreateSession: () => void;
+  onLaunchDemo: () => void;
   onRenameSession: (id: string, title: string) => Promise<void>;
   onTogglePinSession: (id: string, pinned: boolean) => Promise<void>;
   onDeleteSession: (id: string) => Promise<void>;
@@ -42,6 +44,7 @@ export function SessionSidebar({
   githubIntegration,
   onSelectSession,
   onCreateSession,
+  onLaunchDemo,
   onRenameSession,
   onTogglePinSession,
   onDeleteSession,
@@ -96,7 +99,7 @@ export function SessionSidebar({
       </div>
 
       {/* New Session & Search */}
-      <div className="p-3 space-y-2.5">
+      <div className="p-3 space-y-2">
         <button
           type="button"
           onClick={onCreateSession}
@@ -104,6 +107,15 @@ export function SessionSidebar({
         >
           <MessageSquarePlus className="h-4 w-4" />
           新建 Agent 会话
+        </button>
+
+        <button
+          type="button"
+          onClick={onLaunchDemo}
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-[11.5px] font-medium text-cyan-200 hover:border-cyan-400/60 hover:bg-cyan-500/18 active:scale-[0.99] transition-all"
+        >
+          <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
+          体验内置 Demo 沙箱（免 Key）
         </button>
 
         <div className="relative">
@@ -177,6 +189,11 @@ export function SessionSidebar({
                       <div className="flex min-w-0 items-center gap-1.5">
                         {session.pinned && (
                           <Pin className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />
+                        )}
+                        {session.isDemo && (
+                          <span className="shrink-0 rounded bg-cyan-500/20 px-1 py-0.2 font-mono text-[9px] font-semibold uppercase text-cyan-300 border border-cyan-500/30">
+                            Demo
+                          </span>
                         )}
                         <span
                           className={cn(

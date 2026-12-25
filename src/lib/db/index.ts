@@ -4,7 +4,7 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import * as schema from "./schema";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "my-atoms.db");
 
 function initializeSqlite(): Database.Database {
@@ -52,6 +52,8 @@ function initializeSqlite(): Database.Database {
       working_branch TEXT,
       mode TEXT NOT NULL DEFAULT 'agent',
       auto_approve_writes INTEGER NOT NULL DEFAULT 0,
+      is_demo INTEGER NOT NULL DEFAULT 0,
+      plan_json TEXT NOT NULL DEFAULT '[]',
       pinned INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
@@ -91,6 +93,21 @@ function initializeSqlite(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_staged_changes_session_status
       ON staged_changes(session_id, status);
   `);
+
+  // Idempotent column migrations for existing local SQLite databases
+  const sessionCols = sqlite
+    .prepare("PRAGMA table_info(sessions)")
+    .all() as Array<{ name: string }>;
+  if (!sessionCols.some((c) => c.name === "is_demo")) {
+    sqlite.exec(
+      "ALTER TABLE sessions ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0;"
+    );
+  }
+  if (!sessionCols.some((c) => c.name === "plan_json")) {
+    sqlite.exec(
+      "ALTER TABLE sessions ADD COLUMN plan_json TEXT NOT NULL DEFAULT '[]';"
+    );
+  }
 
   return sqlite;
 }

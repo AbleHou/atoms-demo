@@ -82,6 +82,8 @@ export async function POST(req: Request) {
       workingBranch: null,
       mode: parsed.data.mode || "agent",
       autoApproveWrites: false,
+      isDemo: false,
+      planJson: "[]",
       pinned: false,
       createdAt: now,
       updatedAt: now,

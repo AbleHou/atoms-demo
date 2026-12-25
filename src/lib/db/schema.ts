@@ -39,6 +39,8 @@ export const sessions = sqliteTable("sessions", {
   autoApproveWrites: integer("auto_approve_writes", { mode: "boolean" })
     .notNull()
     .default(false),
+  isDemo: integer("is_demo", { mode: "boolean" }).notNull().default(false),
+  planJson: text("plan_json").notNull().default("[]"),
   pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),

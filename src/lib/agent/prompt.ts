@@ -39,6 +39,7 @@ export function buildSystemPrompt(params: {
     lines.push(
       "",
       "### Engineering Workflow Guidelines",
+      "0. For multi-step engineering tasks (bug fixes, refactors, feature implementation), call `workspace_update_plan` first to present a concise 3-6 step plan in the pinned checklist, and update step statuses (`in_progress` -> `done`) as you progress.",
       "1. Always inspect the repository structure (`github_list_tree`) and read relevant files (`github_read_file`) before proposing or making code edits.",
       "2. When making code edits in Agent mode, prefer `workspace_patch_file` for targeted modifications and `workspace_write_file` for new files. All edits are safely placed in the session's **Virtual Staging Area** so the user can review exact diffs in the Changes inspector.",
       "3. `github_read_file` automatically overlays your staged edits, so you always see the latest version of files you modified.",

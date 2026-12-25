@@ -8,6 +8,20 @@ import {
   getOctokitOrThrow,
   getRemoteFile,
 } from "@/lib/connectors/github/client";
+import { getDemoRemoteFile, isDemoRepo } from "@/lib/demo/sandbox-repo";
+
+async function fetchRemoteFileSmart(
+  owner: string,
+  repo: string,
+  cleanPath: string,
+  ref: string
+) {
+  if (isDemoRepo(owner, repo)) {
+    return getDemoRemoteFile(cleanPath);
+  }
+  const octokit = await getOctokitOrThrow();
+  return getRemoteFile(octokit, owner, repo, cleanPath, ref);
+}
 
 function cleanRepoPath(filePath: string): string {
   return filePath.trim().replace(/^\/+/, "");
@@ -75,9 +89,7 @@ export async function readOverlayFile(params: {
     };
   }
 
-  const octokit = await getOctokitOrThrow();
-  const remote = await getRemoteFile(
-    octokit,
+  const remote = await fetchRemoteFileSmart(
     params.owner,
     params.repo,
     cleanPath,
@@ -133,9 +145,7 @@ export async function stageWriteFile(params: {
     return toStagedChangeDTO({ ...existingStaged, ...updated });
   }
 
-  const octokit = await getOctokitOrThrow();
-  const remote = await getRemoteFile(
-    octokit,
+  const remote = await fetchRemoteFileSmart(
     params.owner,
     params.repo,
     cleanPath,
@@ -262,9 +272,7 @@ export async function stageDeleteFile(params: {
     };
   }
 
-  const octokit = await getOctokitOrThrow();
-  const remote = await getRemoteFile(
-    octokit,
+  const remote = await fetchRemoteFileSmart(
     params.owner,
     params.repo,
     cleanPath,

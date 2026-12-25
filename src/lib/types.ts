@@ -35,6 +35,13 @@ export interface PublicIntegration {
   updatedAt: number;
 }
 
+export interface SessionPlanStep {
+  id: string;
+  title: string;
+  status: "pending" | "in_progress" | "done" | "blocked";
+  detail?: string;
+}
+
 export interface SessionSummary {
   id: string;
   title: string;
@@ -45,6 +52,8 @@ export interface SessionSummary {
   workingBranch: string | null;
   mode: "ask" | "agent";
   autoApproveWrites: boolean;
+  isDemo: boolean;
+  plan: SessionPlanStep[];
   pinned: boolean;
   stagedCount: number;
   createdAt: number;
@@ -70,11 +79,33 @@ export interface PendingApproval {
   rejectionReason?: string;
 }
 
+export interface TokenUsageStats {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  reasoningTokens?: number;
+  estimated?: boolean;
+}
+
+export interface MessageTraceMetrics {
+  step?: number;
+  startedAt: number;
+  endedAt: number;
+  durationMs: number;
+  firstTokenMs?: number;
+  model?: string;
+  usage?: TokenUsageStats;
+  compacted?: boolean;
+  compactedMessageCount?: number;
+  savedTokensEstimate?: number;
+}
+
 export interface MessageMetadata {
   pendingApprovals?: PendingApproval[];
   error?: string;
   finishReason?: string;
   maxTokensConfigured?: number;
+  trace?: MessageTraceMetrics;
   attachedContext?: Array<{
     type: "file" | "issue" | "pr";
     label: string;
@@ -167,6 +198,12 @@ export type AgentSSEEvent =
       toolName: string;
       result: string;
       isError: boolean;
+      trace?: MessageTraceMetrics;
+    }
+  | {
+      type: "message_trace";
+      messageId: string;
+      trace: MessageTraceMetrics;
     }
   | {
       type: "approval_required";
@@ -174,5 +211,6 @@ export type AgentSSEEvent =
       approvals: PendingApproval[];
     }
   | { type: "staged_changes_updated"; changes: StagedChangeDTO[] }
+  | { type: "plan_updated"; plan: SessionPlanStep[] }
   | { type: "error"; message: string }
   | { type: "done"; status: "completed" | "awaiting_approval" | "aborted" | "error" };

@@ -4,6 +4,7 @@ import {
   getOctokitOrThrow,
   getRemoteFile,
 } from "@/lib/connectors/github/client";
+import { getDemoRemoteFile, isDemoRepo } from "@/lib/demo/sandbox-repo";
 
 export async function GET(req: Request) {
   try {
@@ -30,6 +31,12 @@ export async function GET(req: Request) {
         path: filePath,
       });
       return NextResponse.json({ file });
+    }
+
+    if (isDemoRepo(owner, repo)) {
+      return NextResponse.json({
+        file: { ...getDemoRemoteFile(filePath), isStaged: false },
+      });
     }
 
     const octokit = await getOctokitOrThrow();

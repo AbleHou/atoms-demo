@@ -31,6 +31,7 @@ import {
 } from "@/lib/slash-commands";
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { MessageTimeline } from "@/components/chat/MessageTimeline";
+import { LivePlanBar } from "@/components/chat/LivePlanBar";
 import {
   WorkspaceInspector,
   type InspectorTab,
@@ -54,6 +55,7 @@ export function MyAtomsWorkbench() {
     Array<{ type: "file" | "issue" | "pr"; label: string; ref: string }>
   >([]);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [compacting, setCompacting] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
   const [commandNotice, setCommandNotice] = useState<string | null>(null);
   const [showSlashHelp, setShowSlashHelp] = useState(false);
@@ -203,6 +205,24 @@ export function MyAtomsWorkbench() {
     }
   }
 
+  async function handleLaunchDemo() {
+    if (isStreaming) {
+      abortRef.current?.abort();
+    }
+    const res = await fetch("/api/demo/launch", { method: "POST" });
+    if (res.ok) {
+      const data = await res.json();
+      setSessions((prev) => [data.session, ...prev]);
+      setActiveSessionId(data.session.id);
+      setMessages([]);
+      setStagedChanges([]);
+      setStreamError(null);
+      setInspectorOpen(true);
+      setInspectorTab("files");
+      showNotice("已启动内置 Demo 沙箱（免配 Key，可直接体验完整 Agent 研发闭环）");
+    }
+  }
+
   async function patchActiveSession(
     id: string,
     patch: Record<string, unknown>
@@ -345,10 +365,21 @@ export function MyAtomsWorkbench() {
               toolCallId: event.toolCallId,
               toolName: event.toolName,
               status: event.isError ? "error" : "completed",
-              metadata: { isError: event.isError },
+              metadata: { isError: event.isError, trace: event.trace },
               createdAt: Date.now(),
             },
           ]);
+        } else if (event.type === "message_trace") {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === event.messageId
+                ? {
+                    ...m,
+                    metadata: { ...m.metadata, trace: event.trace },
+                  }
+                : m
+            )
+          );
         } else if (event.type === "approval_required") {
           setMessages((prev) =>
             prev.map((m) => {
@@ -380,14 +411,44 @@ export function MyAtomsWorkbench() {
           );
         } else if (event.type === "staged_changes_updated") {
           setStagedChanges(event.changes);
-          if (event.changes.length > 0) {
-            setInspectorOpen(true);
-            setInspectorTab("changes");
-          }
+        } else if (event.type === "plan_updated") {
+          setSessions((prev) =>
+            prev.map((s) =>
+              s.id === sessionId ? { ...s, plan: event.plan } : s
+            )
+          );
         } else if (event.type === "error") {
           setStreamError(event.message);
         }
       }
+    }
+  }
+
+  async function handleCompactSession() {
+    if (!activeSessionId || isStreaming || compacting) return;
+    setCompacting(true);
+    setStreamError(null);
+    try {
+      const res = await fetch(`/api/sessions/${activeSessionId}/compact`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStreamError(data.error || "上下文压缩失败");
+        return;
+      }
+      setMessages(data.messages || []);
+      showNotice(
+        `已压缩 ${data.compactedCount} 条早期消息，约释放 ${(
+          data.savedTokensEstimate || 0
+        ).toLocaleString()} tokens`
+      );
+    } catch (err) {
+      setStreamError(
+        err instanceof Error ? err.message : "上下文压缩请求失败"
+      );
+    } finally {
+      setCompacting(false);
     }
   }
 
@@ -412,10 +473,20 @@ export function MyAtomsWorkbench() {
         if (res.ok) {
           setMessages([]);
           setAttachedContext([]);
+          setSessions((prev) =>
+            prev.map((s) =>
+              s.id === activeSessionId ? { ...s, plan: [] } : s
+            )
+          );
           showNotice("已清空当前会话对话记录");
         } else {
           setStreamError("清空会话失败，请稍后重试");
         }
+        return true;
+      }
+
+      case "compact": {
+        await handleCompactSession();
         return true;
       }
 
@@ -481,6 +552,13 @@ export function MyAtomsWorkbench() {
         return true;
       }
 
+      case "trace": {
+        setInspectorOpen(true);
+        setInspectorTab("trace");
+        showNotice("已打开 Agent 可观测性 Trace 面板");
+        return true;
+      }
+
       case "review": {
         if (!activeSession?.repoOwner || !activeSession?.repoName) {
           showNotice("请先绑定 GitHub 仓库后再使用 /review");
@@ -502,6 +580,11 @@ export function MyAtomsWorkbench() {
             "请查看当前仓库最近的 Open Pull Request，读取最新一个 PR 的 Diff 并给出结构化的 Code Review 建议。"
           );
         }
+        return true;
+      }
+
+      case "demo": {
+        await handleLaunchDemo();
         return true;
       }
 
@@ -542,12 +625,19 @@ export function MyAtomsWorkbench() {
     if (!content || !activeSessionId || isStreaming) return;
 
     const sessionId = activeSessionId;
+    const isFirstMessage = messages.length === 0;
     const ctxPayload = [...attachedContext];
     setInput("");
     setAttachedContext([]);
     setStreamError(null);
     setShowSlashHelp(false);
     setIsStreaming(true);
+
+    // On first turn of a session, proactively open Trace tab so users immediately see live execution telemetry
+    if (isFirstMessage) {
+      setInspectorOpen(true);
+      setInspectorTab("trace");
+    }
 
     // Optimistic user message
     setMessages((prev) => [
@@ -674,6 +764,7 @@ export function MyAtomsWorkbench() {
         githubIntegration={githubIntegration}
         onSelectSession={handleSelectSession}
         onCreateSession={() => void handleCreateSession()}
+        onLaunchDemo={() => void handleLaunchDemo()}
         onRenameSession={(id, title) => patchActiveSession(id, { title })}
         onTogglePinSession={(id, pinned) => patchActiveSession(id, { pinned })}
         onDeleteSession={handleDeleteSession}
@@ -784,18 +875,27 @@ export function MyAtomsWorkbench() {
 
           <div className="flex shrink-0 items-center gap-2">
             {/* Session Model Selector */}
-            {models.length > 0 && activeSession ? (
+            {activeSession && (activeSession.isDemo || models.length > 0) ? (
               <div className="flex items-center gap-1.5 rounded-lg border border-[#222a3c] bg-[#111622] px-2.5 py-1">
                 <Cpu className="h-3.5 w-3.5 text-indigo-400" />
                 <select
-                  value={activeSession.modelConfigId || models[0].id}
+                  value={
+                    activeSession.isDemo
+                      ? activeSession.modelConfigId || ""
+                      : activeSession.modelConfigId || models[0]?.id || ""
+                  }
                   onChange={(e) =>
                     patchActiveSession(activeSession.id, {
-                      modelConfigId: e.target.value,
+                      modelConfigId: e.target.value || null,
                     })
                   }
-                  className="max-w-[165px] bg-transparent text-xs text-slate-200 outline-none"
+                  className="max-w-[185px] bg-transparent text-xs text-slate-200 outline-none"
                 >
+                  {activeSession.isDemo && (
+                    <option value="" className="bg-[#0e121b]">
+                      Demo 沙箱引擎 (免 Key)
+                    </option>
+                  )}
                   {models.map((m) => (
                     <option key={m.id} value={m.id} className="bg-[#0e121b]">
                       {m.name}
@@ -828,6 +928,9 @@ export function MyAtomsWorkbench() {
           </div>
         </header>
 
+        {/* Pinned Live Task Plan Bar */}
+        <LivePlanBar plan={activeSession?.plan || []} />
+
         {/* Conversation Timeline */}
         <MessageTimeline
           session={activeSession}
@@ -839,6 +942,7 @@ export function MyAtomsWorkbench() {
           onOpenModels={() => setModelsModalOpen(true)}
           onOpenIntegrations={() => setIntegrationsModalOpen(true)}
           onOpenRepoPicker={() => setRepoModalOpen(true)}
+          onLaunchDemo={() => void handleLaunchDemo()}
           onResolveApproval={handleResolveApproval}
         />
 
@@ -1113,10 +1217,14 @@ export function MyAtomsWorkbench() {
       {inspectorOpen && (
         <WorkspaceInspector
           session={activeSession}
+          messages={messages}
+          isStreaming={isStreaming}
+          compacting={compacting}
           githubConnected={githubConnected}
           stagedChanges={stagedChanges}
           activeTab={inspectorTab}
           onTabChange={setInspectorTab}
+          onCompactSession={handleCompactSession}
           onOpenRepoPicker={() => setRepoModalOpen(true)}
           onOpenIntegrations={() => setIntegrationsModalOpen(true)}
           onInjectPrompt={(prompt, ctx) => {

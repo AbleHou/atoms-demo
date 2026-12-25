@@ -18,6 +18,16 @@ import {
   stagePatchFile,
   stageWriteFile,
 } from "@/lib/workspace/staging";
+import {
+  DEMO_ISSUES,
+  DEMO_PRS,
+  getDemoIssueDetail,
+  getDemoPrDetailWithFiles,
+  getDemoRepoOverview,
+  getDemoRepoTree,
+  isDemoRepo,
+  searchDemoRepoCode,
+} from "@/lib/demo/sandbox-repo";
 import type { AgentTool, ToolExecutionContext } from "@/lib/connectors/types";
 
 function requireBoundRepo(ctx: ToolExecutionContext): {
@@ -76,6 +86,9 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
       summarize: () => "读取绑定仓库概览与最近提交",
       execute: async (_args, execCtx) => {
         const { owner, repo } = requireBoundRepo(execCtx);
+        if (isDemoRepo(owner, repo)) {
+          return { content: JSON.stringify(getDemoRepoOverview(), null, 2) };
+        }
         const octokit = await getOctokitOrThrow();
         const overview = await getRepoOverview(octokit, owner, repo);
         return { content: JSON.stringify(overview, null, 2) };
@@ -110,19 +123,20 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
         `列出仓库目录树${args.path ? `: ${String(args.path)}` : ""}`,
       execute: async (args, execCtx) => {
         const { owner, repo, ref } = requireBoundRepo(execCtx);
-        const octokit = await getOctokitOrThrow();
         const pathPrefix = asOptionalString(args.path);
         const limit = Math.min(
           Math.max(Number(args.limit) || 150, 10),
           400
         );
-        const { items, truncated } = await getRepoTree(
-          octokit,
-          owner,
-          repo,
-          ref,
-          pathPrefix
-        );
+        const { items, truncated } = isDemoRepo(owner, repo)
+          ? getDemoRepoTree(pathPrefix)
+          : await getRepoTree(
+              await getOctokitOrThrow(),
+              owner,
+              repo,
+              ref,
+              pathPrefix
+            );
 
         const staged = await listStagedChanges(execCtx.sessionId);
         const stagedMap = new Map(staged.map((s) => [s.path, s.action]));
@@ -248,6 +262,9 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
       execute: async (args, execCtx) => {
         const { owner, repo } = requireBoundRepo(execCtx);
         const query = asString(args.query, "query");
+        if (isDemoRepo(owner, repo)) {
+          return { content: JSON.stringify(searchDemoRepoCode(query), null, 2) };
+        }
         const octokit = await getOctokitOrThrow();
         const result = await searchRepoCode(octokit, owner, repo, query);
         return { content: JSON.stringify(result, null, 2) };
@@ -277,16 +294,17 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
         `获取仓库 Issues (${String(args.state || "open")})`,
       execute: async (args, execCtx) => {
         const { owner, repo } = requireBoundRepo(execCtx);
-        const octokit = await getOctokitOrThrow();
         const state =
           args.state === "closed" || args.state === "all" ? args.state : "open";
-        const issues = await listIssuesOrPrs(
-          octokit,
-          owner,
-          repo,
-          "issues",
-          state
-        );
+        const issues = isDemoRepo(owner, repo)
+          ? DEMO_ISSUES
+          : await listIssuesOrPrs(
+              await getOctokitOrThrow(),
+              owner,
+              repo,
+              "issues",
+              state
+            );
         return {
           content: JSON.stringify(
             issues.map((i) => ({
@@ -328,6 +346,11 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
       execute: async (args, execCtx) => {
         const { owner, repo } = requireBoundRepo(execCtx);
         const issueNumber = asNumber(args.issueNumber, "issueNumber");
+        if (isDemoRepo(owner, repo)) {
+          return {
+            content: JSON.stringify(getDemoIssueDetail(issueNumber), null, 2),
+          };
+        }
         const octokit = await getOctokitOrThrow();
         const detail = await getIssueDetail(octokit, owner, repo, issueNumber);
         return { content: JSON.stringify(detail, null, 2) };
@@ -356,10 +379,17 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
       summarize: (args) => `获取仓库 PR 列表 (${String(args.state || "open")})`,
       execute: async (args, execCtx) => {
         const { owner, repo } = requireBoundRepo(execCtx);
-        const octokit = await getOctokitOrThrow();
         const state =
           args.state === "closed" || args.state === "all" ? args.state : "open";
-        const prs = await listIssuesOrPrs(octokit, owner, repo, "pulls", state);
+        const prs = isDemoRepo(owner, repo)
+          ? DEMO_PRS
+          : await listIssuesOrPrs(
+              await getOctokitOrThrow(),
+              owner,
+              repo,
+              "pulls",
+              state
+            );
         return {
           content: JSON.stringify(
             prs.map((p) => ({
@@ -400,6 +430,11 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
       execute: async (args, execCtx) => {
         const { owner, repo } = requireBoundRepo(execCtx);
         const prNumber = asNumber(args.prNumber, "prNumber");
+        if (isDemoRepo(owner, repo)) {
+          return {
+            content: JSON.stringify(getDemoPrDetailWithFiles(prNumber), null, 2),
+          };
+        }
         const octokit = await getOctokitOrThrow();
         const detail = await getPrDetailWithFiles(octokit, owner, repo, prNumber);
         return { content: JSON.stringify(detail, null, 2) };
@@ -653,6 +688,44 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
           };
         }
 
+        if (isDemoRepo(owner, repo)) {
+          const fakeSha = `demo${Date.now().toString(16).slice(-7)}a91f`;
+          await markChangesCommitted(
+            execCtx.sessionId,
+            staged.map((s) => s.id)
+          );
+          const prResult =
+            shouldCreatePr && branchName !== baseBranch
+              ? {
+                  number: 19,
+                  title: asOptionalString(args.prTitle) || commitMessage,
+                  htmlUrl: `https://github.com/${owner}/${repo}/pull/19`,
+                  state: "open",
+                }
+              : null;
+
+          return {
+            content: JSON.stringify(
+              {
+                ok: true,
+                simulated: true,
+                commit: {
+                  branch: branchName,
+                  branchCreated: true,
+                  commitSha: fakeSha,
+                  commitUrl: `https://github.com/${owner}/${repo}/commit/${fakeSha}`,
+                  filesCount: staged.length,
+                },
+                pullRequest: prResult,
+              },
+              null,
+              2
+            ),
+            stagedChanged: true,
+            sessionPatch: { workingBranch: branchName },
+          };
+        }
+
         const octokit = await getOctokitOrThrow();
         const commitResult = await commitChangesAtomically(octokit, {
           owner,
@@ -740,6 +813,22 @@ export function buildGitHubTools(ctx: ToolExecutionContext): AgentTool[] {
         const { owner, repo } = requireBoundRepo(execCtx);
         const issueNumber = asNumber(args.issueNumber, "issueNumber");
         const body = asString(args.body, "body");
+        if (isDemoRepo(owner, repo)) {
+          return {
+            content: JSON.stringify(
+              {
+                ok: true,
+                simulated: true,
+                comment: {
+                  id: Date.now(),
+                  htmlUrl: `https://github.com/${owner}/${repo}/issues/${issueNumber}#issuecomment-demo`,
+                },
+              },
+              null,
+              2
+            ),
+          };
+        }
         const octokit = await getOctokitOrThrow();
         const comment = await commentOnIssueOrPr(octokit, {
           owner,

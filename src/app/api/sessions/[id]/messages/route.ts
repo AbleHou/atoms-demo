@@ -22,7 +22,7 @@ export async function DELETE(
     await db.delete(messages).where(eq(messages.sessionId, id));
     await db
       .update(sessions)
-      .set({ updatedAt: Date.now() })
+      .set({ planJson: "[]", updatedAt: Date.now() })
       .where(eq(sessions.id, id));
 
     return NextResponse.json({ ok: true });
