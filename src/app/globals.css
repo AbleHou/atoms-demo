@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #090b10;
+  --bg-panel: #0f131b;
+  --bg-elevated: #161b26;
+  --bg-hover: #1d2433;
+  --border-subtle: #232a3a;
+  --border-strong: #323c52;
+  --text-primary: #eef2f9;
+  --text-secondary: #98a4bc;
+  --text-muted: #64718a;
+  --accent: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+/* Markdown prose overrides */
+.atoms-markdown p {
+  margin: 0.5rem 0;
+  line-height: 1.65;
+}
+
+.atoms-markdown p:first-child {
+  margin-top: 0;
+}
+
+.atoms-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.atoms-markdown ul,
+.atoms-markdown ol {
+  margin: 0.5rem 0;
+  padding-left: 1.4rem;
+}
+
+.atoms-markdown ul {
+  list-style-type: disc;
+}
+
+.atoms-markdown ol {
+  list-style-type: decimal;
+}
+
+.atoms-markdown li {
+  margin: 0.25rem 0;
+  line-height: 1.6;
+}
+
+.atoms-markdown h1,
+.atoms-markdown h2,
+.atoms-markdown h3,
+.atoms-markdown h4 {
+  font-weight: 600;
+  margin: 1rem 0 0.45rem;
+  color: #f8fafc;
+}
+
+.atoms-markdown h1 {
+  font-size: 1.25rem;
+}
+
+.atoms-markdown h2 {
+  font-size: 1.1rem;
+}
+
+.atoms-markdown h3 {
+  font-size: 0.98rem;
+}
+
+.atoms-markdown blockquote {
+  border-left: 3px solid #4f46e5;
+  padding-left: 0.85rem;
+  margin: 0.65rem 0;
+  color: #94a3b8;
+}
+
+.atoms-markdown a {
+  color: #818cf8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.atoms-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+}
+
+.atoms-markdown th,
+.atoms-markdown td {
+  border: 1px solid #263044;
+  padding: 0.4rem 0.65rem;
+  text-align: left;
+}
+
+.atoms-markdown th {
+  background: #141a26;
+  font-weight: 600;
+}

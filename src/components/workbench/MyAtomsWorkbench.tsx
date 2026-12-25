@@ -1,0 +1,1186 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  Cpu,
+  GitBranch,
+  PanelRightClose,
+  PanelRightOpen,
+  Send,
+  ShieldCheck,
+  ShieldOff,
+  Slash,
+  Square,
+  X,
+} from "lucide-react";
+import type {
+  AgentSSEEvent,
+  ChatMessageDTO,
+  PublicIntegration,
+  PublicModelConfig,
+  SessionSummary,
+  StagedChangeDTO,
+} from "@/lib/types";
+import type { ConnectorDescriptor } from "@/lib/connectors/types";
+import {
+  SLASH_COMMANDS,
+  filterSlashCommands,
+  parseSlashCommand,
+  type SlashCommandDef,
+} from "@/lib/slash-commands";
+import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
+import { MessageTimeline } from "@/components/chat/MessageTimeline";
+import {
+  WorkspaceInspector,
+  type InspectorTab,
+} from "@/components/inspector/WorkspaceInspector";
+import { ModelConfigModal } from "@/components/settings/ModelConfigModal";
+import { IntegrationsModal } from "@/components/settings/IntegrationsModal";
+import { RepoBindingModal } from "@/components/inspector/RepoBindingModal";
+import { cn } from "@/lib/utils";
+
+export function MyAtomsWorkbench() {
+  const [models, setModels] = useState<PublicModelConfig[]>([]);
+  const [integrations, setIntegrations] = useState<PublicIntegration[]>([]);
+  const [catalog, setCatalog] = useState<ConnectorDescriptor[]>([]);
+  const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
+  const [stagedChanges, setStagedChanges] = useState<StagedChangeDTO[]>([]);
+
+  const [input, setInput] = useState("");
+  const [attachedContext, setAttachedContext] = useState<
+    Array<{ type: "file" | "issue" | "pr"; label: string; ref: string }>
+  >([]);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [commandNotice, setCommandNotice] = useState<string | null>(null);
+  const [showSlashHelp, setShowSlashHelp] = useState(false);
+  const [slashSelectedIndex, setSlashSelectedIndex] = useState(0);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("files");
+
+  const [modelsModalOpen, setModelsModalOpen] = useState(false);
+  const [integrationsModalOpen, setIntegrationsModalOpen] = useState(false);
+  const [repoModalOpen, setRepoModalOpen] = useState(false);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const slashItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const activeSession =
+    sessions.find((s) => s.id === activeSessionId) || null;
+  const githubIntegration =
+    integrations.find((i) => i.provider === "github") || null;
+  const githubConnected = githubIntegration?.status === "connected";
+
+  const slashSuggestions = useMemo(() => filterSlashCommands(input), [input]);
+
+  useEffect(() => {
+    setSlashSelectedIndex(0);
+  }, [input]);
+
+  useEffect(() => {
+    if (slashSuggestions.length === 0) return;
+    slashItemRefs.current[slashSelectedIndex]?.scrollIntoView({
+      block: "nearest",
+    });
+  }, [slashSelectedIndex, slashSuggestions.length]);
+
+  const showNotice = useCallback((msg: string) => {
+    setCommandNotice(msg);
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => {
+      setCommandNotice(null);
+    }, 3500);
+  }, []);
+
+  const loadModels = useCallback(async () => {
+    const res = await fetch("/api/models");
+    if (res.ok) {
+      const data = await res.json();
+      setModels(data.models || []);
+    }
+  }, []);
+
+  const loadIntegrations = useCallback(async () => {
+    const res = await fetch("/api/integrations");
+    if (res.ok) {
+      const data = await res.json();
+      setIntegrations(data.integrations || []);
+      setCatalog(data.catalog || []);
+    }
+  }, []);
+
+  const loadSessionDetail = useCallback(async (id: string) => {
+    const res = await fetch(`/api/sessions/${id}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    setMessages(data.messages || []);
+    setStagedChanges(data.stagedChanges || []);
+    if (data.session) {
+      setSessions((prev) =>
+        prev.map((s) => (s.id === id ? data.session : s))
+      );
+    }
+  }, []);
+
+  const loadSessions = useCallback(async () => {
+    const res = await fetch("/api/sessions");
+    if (!res.ok) return [];
+    const data = await res.json();
+    const list: SessionSummary[] = data.sessions || [];
+    setSessions(list);
+    return list;
+  }, []);
+
+  // Initial bootstrap
+  useEffect(() => {
+    (async () => {
+      const [, , list] = await Promise.all([
+        loadModels(),
+        loadIntegrations(),
+        loadSessions(),
+      ]);
+      if (list.length > 0) {
+        setActiveSessionId(list[0].id);
+        await loadSessionDetail(list[0].id);
+      } else {
+        // Create initial default session automatically
+        const res = await fetch("/api/sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: "New Session" }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setSessions([data.session]);
+          setActiveSessionId(data.session.id);
+          setMessages([]);
+          setStagedChanges([]);
+        }
+      }
+    })();
+  }, [loadModels, loadIntegrations, loadSessions, loadSessionDetail]);
+
+  async function handleSelectSession(id: string) {
+    if (isStreaming) {
+      abortRef.current?.abort();
+    }
+    setActiveSessionId(id);
+    setStreamError(null);
+    await loadSessionDetail(id);
+  }
+
+  async function handleCreateSession(customTitle?: string) {
+    if (isStreaming) {
+      abortRef.current?.abort();
+    }
+    const resolvedTitle =
+      typeof customTitle === "string" && customTitle.trim()
+        ? customTitle.trim()
+        : "New Session";
+    const res = await fetch("/api/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: resolvedTitle,
+        repoOwner: null,
+        repoName: null,
+        baseBranch: null,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setSessions((prev) => [data.session, ...prev]);
+      setActiveSessionId(data.session.id);
+      setMessages([]);
+      setStagedChanges([]);
+      setStreamError(null);
+    }
+  }
+
+  async function patchActiveSession(
+    id: string,
+    patch: Record<string, unknown>
+  ) {
+    const res = await fetch(`/api/sessions/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setSessions((prev) =>
+        prev
+          .map((s) => (s.id === id ? data.session : s))
+          .sort((a, b) =>
+            a.pinned !== b.pinned
+              ? Number(b.pinned) - Number(a.pinned)
+              : b.updatedAt - a.updatedAt
+          )
+      );
+    }
+  }
+
+  async function handleDeleteSession(id: string) {
+    const res = await fetch(`/api/sessions/${id}`, { method: "DELETE" });
+    if (!res.ok) return;
+    const nextList = sessions.filter((s) => s.id !== id);
+    setSessions(nextList);
+    if (activeSessionId === id) {
+      if (nextList.length > 0) {
+        setActiveSessionId(nextList[0].id);
+        await loadSessionDetail(nextList[0].id);
+      } else {
+        setActiveSessionId(null);
+        setMessages([]);
+        setStagedChanges([]);
+        await handleCreateSession();
+      }
+    }
+  }
+
+  async function consumeSSEStream(response: Response, sessionId: string) {
+    if (!response.body) return;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const chunks = buffer.split("\n\n");
+      buffer = chunks.pop() || "";
+
+      for (const chunk of chunks) {
+        const line = chunk
+          .split("\n")
+          .find((l) => l.startsWith("data: "));
+        if (!line) continue;
+        const jsonStr = line.slice("data: ".length);
+        let event: AgentSSEEvent;
+        try {
+          event = JSON.parse(jsonStr);
+        } catch {
+          continue;
+        }
+
+        if (event.type === "session_updated") {
+          setSessions((prev) =>
+            prev.map((s) =>
+              s.id === sessionId ? { ...s, ...event.session } : s
+            )
+          );
+        } else if (event.type === "assistant_start") {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: event.messageId,
+              sessionId,
+              role: "assistant",
+              content: "",
+              reasoning: "",
+              toolCalls: null,
+              toolCallId: null,
+              toolName: null,
+              status: "streaming",
+              metadata: {},
+              createdAt: Date.now(),
+            },
+          ]);
+        } else if (event.type === "reasoning_delta") {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === event.messageId
+                ? { ...m, reasoning: m.reasoning + event.delta }
+                : m
+            )
+          );
+        } else if (event.type === "text_delta") {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === event.messageId
+                ? { ...m, content: m.content + event.delta }
+                : m
+            )
+          );
+        } else if (event.type === "tool_call_start") {
+          setMessages((prev) =>
+            prev.map((m) => {
+              if (m.id !== event.messageId) return m;
+              const existing = m.toolCalls || [];
+              if (existing.some((tc) => tc.id === event.toolCallId)) return m;
+              return {
+                ...m,
+                toolCalls: [
+                  ...existing,
+                  {
+                    id: event.toolCallId,
+                    type: "function",
+                    function: {
+                      name: event.toolName,
+                      arguments: JSON.stringify(event.arguments),
+                    },
+                  },
+                ],
+              };
+            })
+          );
+        } else if (event.type === "tool_call_result") {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `tool_${event.toolCallId}_${Date.now()}`,
+              sessionId,
+              role: "tool",
+              content: event.result,
+              reasoning: "",
+              toolCalls: null,
+              toolCallId: event.toolCallId,
+              toolName: event.toolName,
+              status: event.isError ? "error" : "completed",
+              metadata: { isError: event.isError },
+              createdAt: Date.now(),
+            },
+          ]);
+        } else if (event.type === "approval_required") {
+          setMessages((prev) =>
+            prev.map((m) => {
+              if (m.id !== event.messageId) return m;
+              const existingCalls = m.toolCalls || [];
+              const mergedCalls = [...existingCalls];
+              for (const app of event.approvals) {
+                if (!mergedCalls.some((tc) => tc.id === app.toolCallId)) {
+                  mergedCalls.push({
+                    id: app.toolCallId,
+                    type: "function",
+                    function: {
+                      name: app.toolName,
+                      arguments: JSON.stringify(app.arguments),
+                    },
+                  });
+                }
+              }
+              return {
+                ...m,
+                status: "awaiting_approval",
+                toolCalls: mergedCalls,
+                metadata: {
+                  ...m.metadata,
+                  pendingApprovals: event.approvals,
+                },
+              };
+            })
+          );
+        } else if (event.type === "staged_changes_updated") {
+          setStagedChanges(event.changes);
+          if (event.changes.length > 0) {
+            setInspectorOpen(true);
+            setInspectorTab("changes");
+          }
+        } else if (event.type === "error") {
+          setStreamError(event.message);
+        }
+      }
+    }
+  }
+
+  async function executeSlashCommand(rawInput: string): Promise<boolean> {
+    const parsed = parseSlashCommand(rawInput);
+    if (!parsed) return false;
+
+    const { name, args } = parsed;
+    setInput("");
+    setStreamError(null);
+    if (name !== "help") {
+      setShowSlashHelp(false);
+    }
+
+    switch (name) {
+      case "clear": {
+        if (!activeSessionId) return true;
+        if (isStreaming) abortRef.current?.abort();
+        const res = await fetch(`/api/sessions/${activeSessionId}/messages`, {
+          method: "DELETE",
+        });
+        if (res.ok) {
+          setMessages([]);
+          setAttachedContext([]);
+          showNotice("已清空当前会话对话记录");
+        } else {
+          setStreamError("清空会话失败，请稍后重试");
+        }
+        return true;
+      }
+
+      case "new": {
+        await handleCreateSession(args || undefined);
+        showNotice(args ? `已新建会话「${args}」` : "已新建空白会话");
+        return true;
+      }
+
+      case "mode": {
+        if (!activeSession) return true;
+        const normalized = args.toLowerCase();
+        const nextMode: "ask" | "agent" =
+          normalized === "ask"
+            ? "ask"
+            : normalized === "agent"
+            ? "agent"
+            : activeSession.mode === "agent"
+            ? "ask"
+            : "agent";
+        await patchActiveSession(activeSession.id, { mode: nextMode });
+        showNotice(
+          nextMode === "ask"
+            ? "已切换为 Ask 只读分析模式"
+            : "已切换为 Agent 协作模式"
+        );
+        return true;
+      }
+
+      case "repo": {
+        if (githubConnected) {
+          setRepoModalOpen(true);
+        } else {
+          setIntegrationsModalOpen(true);
+          showNotice("请先配置 GitHub 连接后再绑定仓库");
+        }
+        return true;
+      }
+
+      case "model": {
+        setModelsModalOpen(true);
+        return true;
+      }
+
+      case "files": {
+        setInspectorOpen(true);
+        setInspectorTab("files");
+        showNotice("已打开远程仓库文件浏览器");
+        return true;
+      }
+
+      case "changes": {
+        setInspectorOpen(true);
+        setInspectorTab("changes");
+        showNotice("已打开虚拟暂存区 Diff 面板");
+        return true;
+      }
+
+      case "issues": {
+        setInspectorOpen(true);
+        setInspectorTab("issues");
+        showNotice("已打开 Issues / PRs 面板");
+        return true;
+      }
+
+      case "review": {
+        if (!activeSession?.repoOwner || !activeSession?.repoName) {
+          showNotice("请先绑定 GitHub 仓库后再使用 /review");
+          if (githubConnected) setRepoModalOpen(true);
+          else setIntegrationsModalOpen(true);
+          return true;
+        }
+        const prNum = args.replace(/^#/, "").trim();
+        if (prNum && /^\d+$/.test(prNum)) {
+          await sendChatPrompt(
+            `请使用工具读取 PR #${prNum} 的 Diff 变更与讨论内容，进行详细 Code Review，指出潜在 Bug、架构或性能问题及改进建议。`
+          );
+        } else if (stagedChanges.length > 0) {
+          await sendChatPrompt(
+            `请审查当前会话虚拟暂存区中的 ${stagedChanges.length} 个文件改动，检查潜在边界问题、代码风格与逻辑正确性，并给出改进建议。`
+          );
+        } else {
+          await sendChatPrompt(
+            "请查看当前仓库最近的 Open Pull Request，读取最新一个 PR 的 Diff 并给出结构化的 Code Review 建议。"
+          );
+        }
+        return true;
+      }
+
+      case "help": {
+        setShowSlashHelp((prev) => !prev);
+        return true;
+      }
+
+      default: {
+        setStreamError(`未知斜杠指令 "/${name}"，输入 /help 查看全部可用指令。`);
+        return true;
+      }
+    }
+  }
+
+  function handleSelectSlashSuggestion(cmd: SlashCommandDef, mode: "run" | "complete") {
+    if (mode === "complete") {
+      setInput(`/${cmd.name}${cmd.acceptsArgs ? " " : ""}`);
+      textareaRef.current?.focus();
+      return;
+    }
+    void executeSlashCommand(`/${cmd.name}`);
+  }
+
+  async function sendMessage(overrideText?: string) {
+    const content = (overrideText ?? input).trim();
+    if (!content || !activeSessionId || isStreaming) return;
+
+    if (content.startsWith("/")) {
+      await executeSlashCommand(content);
+      return;
+    }
+
+    await sendChatPrompt(content);
+  }
+
+  async function sendChatPrompt(content: string) {
+    if (!content || !activeSessionId || isStreaming) return;
+
+    const sessionId = activeSessionId;
+    const ctxPayload = [...attachedContext];
+    setInput("");
+    setAttachedContext([]);
+    setStreamError(null);
+    setShowSlashHelp(false);
+    setIsStreaming(true);
+
+    // Optimistic user message
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `temp_user_${Date.now()}`,
+        sessionId,
+        role: "user",
+        content,
+        reasoning: "",
+        toolCalls: null,
+        toolCallId: null,
+        toolName: null,
+        status: "completed",
+        metadata: ctxPayload.length ? { attachedContext: ctxPayload } : {},
+        createdAt: Date.now(),
+      },
+    ]);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content,
+          attachedContext: ctxPayload.length ? ctxPayload : undefined,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "发送失败" }));
+        setStreamError(err.error || "发送失败");
+        return;
+      }
+
+      await consumeSSEStream(res, sessionId);
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") {
+        setStreamError(
+          err instanceof Error ? err.message : "流式连接中断"
+        );
+      }
+    } finally {
+      abortRef.current = null;
+      setIsStreaming(false);
+      await loadSessionDetail(sessionId);
+    }
+  }
+
+  async function handleResolveApproval(
+    messageId: string,
+    decisions: Array<{
+      toolCallId: string;
+      approved: boolean;
+      reason?: string;
+    }>
+  ) {
+    if (!activeSessionId || isStreaming) return;
+    const sessionId = activeSessionId;
+    setStreamError(null);
+    setIsStreaming(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageId, decisions }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "审批请求失败" }));
+        setStreamError(err.error || "审批请求失败");
+        return;
+      }
+
+      await consumeSSEStream(res, sessionId);
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") {
+        setStreamError(err instanceof Error ? err.message : "审批恢复失败");
+      }
+    } finally {
+      abortRef.current = null;
+      setIsStreaming(false);
+      await loadSessionDetail(sessionId);
+    }
+  }
+
+  async function handleDiscardChange(changeId: string) {
+    if (!activeSessionId) return;
+    const res = await fetch(
+      `/api/sessions/${activeSessionId}/changes?changeId=${encodeURIComponent(
+        changeId
+      )}`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      setStagedChanges(data.changes || []);
+      setSessions((prev) =>
+        prev.map((s) =>
+          s.id === activeSessionId
+            ? { ...s, stagedCount: (data.changes || []).length }
+            : s
+        )
+      );
+    }
+  }
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-[#090b10]">
+      {/* Left Sidebar */}
+      <SessionSidebar
+        sessions={sessions}
+        activeSessionId={activeSessionId}
+        models={models}
+        githubIntegration={githubIntegration}
+        onSelectSession={handleSelectSession}
+        onCreateSession={() => void handleCreateSession()}
+        onRenameSession={(id, title) => patchActiveSession(id, { title })}
+        onTogglePinSession={(id, pinned) => patchActiveSession(id, { pinned })}
+        onDeleteSession={handleDeleteSession}
+        onOpenModels={() => setModelsModalOpen(true)}
+        onOpenIntegrations={() => setIntegrationsModalOpen(true)}
+      />
+
+      {/* Center Main Agent Stage */}
+      <main className="flex min-w-0 flex-1 flex-col bg-[#090b10]">
+        {/* Top Context Bar */}
+        <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-[#1b2230] bg-[#0c0f17] px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {/* GitHub Repo Binding Pill */}
+            <button
+              type="button"
+              onClick={() =>
+                githubConnected
+                  ? setRepoModalOpen(true)
+                  : setIntegrationsModalOpen(true)
+              }
+              className={cn(
+                "flex max-w-[260px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
+                activeSession?.repoOwner && activeSession?.repoName
+                  ? "border-indigo-500/35 bg-indigo-500/10 text-indigo-200 hover:bg-indigo-500/18"
+                  : "border-[#232b3e] bg-[#121722] text-slate-300 hover:border-indigo-500/40"
+              )}
+            >
+              <GitBranch className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+              {activeSession?.repoOwner && activeSession?.repoName ? (
+                <span className="truncate font-mono text-[11.5px]">
+                  {activeSession.repoOwner}/{activeSession.repoName}
+                  <span className="ml-1 text-indigo-400/80">
+                    @{activeSession.workingBranch || activeSession.baseBranch || "main"}
+                  </span>
+                </span>
+              ) : (
+                <span>
+                  {githubConnected ? "绑定 GitHub 仓库" : "连接 GitHub"}
+                </span>
+              )}
+            </button>
+
+            {/* Mode Switcher: Ask vs Agent */}
+            {activeSession && (
+              <div className="flex items-center rounded-lg border border-[#222a3c] bg-[#111622] p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    patchActiveSession(activeSession.id, { mode: "ask" })
+                  }
+                  className={cn(
+                    "rounded-md px-2.5 py-1 font-medium transition-colors",
+                    activeSession.mode === "ask"
+                      ? "bg-[#1e273a] text-white"
+                      : "text-slate-400 hover:text-slate-200"
+                  )}
+                >
+                  Ask 只读
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    patchActiveSession(activeSession.id, { mode: "agent" })
+                  }
+                  className={cn(
+                    "rounded-md px-2.5 py-1 font-medium transition-colors",
+                    activeSession.mode === "agent"
+                      ? "bg-indigo-600 text-white"
+                      : "text-slate-400 hover:text-slate-200"
+                  )}
+                >
+                  Agent 协作
+                </button>
+              </div>
+            )}
+
+            {/* HITL Auto-approve toggle */}
+            {activeSession && activeSession.mode === "agent" && (
+              <button
+                type="button"
+                onClick={() =>
+                  patchActiveSession(activeSession.id, {
+                    autoApproveWrites: !activeSession.autoApproveWrites,
+                  })
+                }
+                title="控制提交 Commit / 创建 PR / 发表评论是否需要人工审批"
+                className={cn(
+                  "hidden xl:flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors",
+                  activeSession.autoApproveWrites
+                    ? "border-amber-500/40 bg-amber-500/12 text-amber-200"
+                    : "border-[#222a3c] bg-[#111622] text-slate-400 hover:text-slate-200"
+                )}
+              >
+                {activeSession.autoApproveWrites ? (
+                  <>
+                    <ShieldOff className="h-3.5 w-3.5 text-amber-400" />
+                    自动批准写入
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                    写入需审批
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Session Model Selector */}
+            {models.length > 0 && activeSession ? (
+              <div className="flex items-center gap-1.5 rounded-lg border border-[#222a3c] bg-[#111622] px-2.5 py-1">
+                <Cpu className="h-3.5 w-3.5 text-indigo-400" />
+                <select
+                  value={activeSession.modelConfigId || models[0].id}
+                  onChange={(e) =>
+                    patchActiveSession(activeSession.id, {
+                      modelConfigId: e.target.value,
+                    })
+                  }
+                  className="max-w-[165px] bg-transparent text-xs text-slate-200 outline-none"
+                >
+                  {models.map((m) => (
+                    <option key={m.id} value={m.id} className="bg-[#0e121b]">
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setModelsModalOpen(true)}
+                className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200 hover:bg-amber-500/20"
+              >
+                配置模型
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setInspectorOpen((v) => !v)}
+              title={inspectorOpen ? "隐藏右侧检查器" : "展开右侧检查器"}
+              className="rounded-lg border border-[#222a3c] bg-[#111622] p-1.5 text-slate-400 hover:text-white transition-colors"
+            >
+              {inspectorOpen ? (
+                <PanelRightClose className="h-4 w-4" />
+              ) : (
+                <PanelRightOpen className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </header>
+
+        {/* Conversation Timeline */}
+        <MessageTimeline
+          session={activeSession}
+          messages={messages}
+          isStreaming={isStreaming}
+          hasModelConfigured={models.length > 0}
+          githubConnected={githubConnected}
+          onQuickPrompt={(prompt) => sendMessage(prompt)}
+          onOpenModels={() => setModelsModalOpen(true)}
+          onOpenIntegrations={() => setIntegrationsModalOpen(true)}
+          onOpenRepoPicker={() => setRepoModalOpen(true)}
+          onResolveApproval={handleResolveApproval}
+        />
+
+        {/* Command Notice Toast */}
+        {commandNotice && (
+          <div className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-2 rounded-lg border border-indigo-500/35 bg-indigo-500/12 px-3.5 py-2 text-xs text-indigo-200">
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+              {commandNotice}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCommandNotice(null)}
+              className="rounded p-0.5 hover:bg-indigo-500/20"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Slash Help Cheatsheet Card */}
+        {showSlashHelp && (
+          <div className="mx-auto mb-2 w-full max-w-3xl rounded-xl border border-[#273147] bg-[#101522] p-3.5 shadow-xl">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-100">
+                <Slash className="h-3.5 w-3.5 text-indigo-400" />
+                可用斜杠指令
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSlashHelp(false)}
+                className="rounded p-0.5 text-slate-400 hover:bg-[#1c2436] hover:text-slate-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {SLASH_COMMANDS.map((cmd) => (
+                <button
+                  key={cmd.name}
+                  type="button"
+                  onClick={() =>
+                    handleSelectSlashSuggestion(
+                      cmd,
+                      cmd.acceptsArgs ? "complete" : "run"
+                    )
+                  }
+                  className="flex items-start justify-between gap-2 rounded-lg border border-[#1e2638] bg-[#0c101a] px-2.5 py-2 text-left hover:border-indigo-500/45 hover:bg-[#141b2b] transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono text-[11.5px] font-semibold text-indigo-300">
+                      {cmd.usage}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">
+                      {cmd.description}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Error Banner */}
+        {streamError && (
+          <div className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/12 px-3.5 py-2 text-xs text-rose-200">
+            <span className="break-all">{streamError}</span>
+            <button
+              type="button"
+              onClick={() => setStreamError(null)}
+              className="rounded p-0.5 hover:bg-rose-500/20"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Composer Dock */}
+        <div className="border-t border-[#1b2230] bg-[#0b0e16] px-5 py-3.5">
+          <div className="relative mx-auto max-w-3xl">
+            {/* Slash Command Autocomplete Popover */}
+            {slashSuggestions.length > 0 && !isStreaming && (
+              <div className="absolute bottom-full left-0 right-0 z-30 mb-2 overflow-hidden rounded-xl border border-[#2a344b] bg-[#101522] shadow-2xl">
+                <div className="flex items-center justify-between border-b border-[#1d2536] bg-[#0c101a] px-3 py-1.5 text-[10.5px] text-slate-400">
+                  <span className="font-medium text-slate-300">斜杠指令</span>
+                  <span className="font-mono text-[10px] text-slate-500">
+                    ↑↓ 选择 · Enter 执行 · Tab 补全 · Esc 关闭
+                  </span>
+                </div>
+                <div className="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
+                  {slashSuggestions.map((cmd, idx) => {
+                    const active = idx === slashSelectedIndex;
+                    return (
+                      <button
+                        key={cmd.name}
+                        ref={(el) => {
+                          slashItemRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        onMouseEnter={() => setSlashSelectedIndex(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleSelectSlashSuggestion(cmd, "run");
+                        }}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
+                          active
+                            ? "bg-indigo-600/22 text-white"
+                            : "text-slate-300 hover:bg-[#171f30]"
+                        )}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="shrink-0 rounded bg-[#182032] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-300 border border-indigo-500/25">
+                            {cmd.usage}
+                          </span>
+                          <span className="truncate text-xs text-slate-300">
+                            {cmd.description}
+                          </span>
+                        </div>
+                        <span className="shrink-0 rounded bg-[#141a28] px-1.5 py-0.5 text-[10px] text-slate-500 uppercase">
+                          {cmd.category}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {attachedContext.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {attachedContext.map((ctx, i) => (
+                  <span
+                    key={`${ctx.type}-${ctx.ref}-${i}`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/35 bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] text-indigo-200"
+                  >
+                    {ctx.type === "file" ? "@" : "#"}
+                    {ctx.label}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAttachedContext((prev) =>
+                          prev.filter((_, idx) => idx !== i)
+                        )
+                      }
+                      className="hover:text-white"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="relative flex items-end gap-2 rounded-2xl border border-[#242d40] bg-[#111622] px-3 py-2.5 focus-within:border-indigo-500/70 transition-colors">
+              <button
+                type="button"
+                title="查看或输入斜杠指令 (/)"
+                onClick={() => {
+                  if (input.startsWith("/")) {
+                    setInput("");
+                  } else {
+                    setInput("/");
+                    textareaRef.current?.focus();
+                  }
+                }}
+                className={cn(
+                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-xs transition-colors",
+                  input.startsWith("/")
+                    ? "border-indigo-500/50 bg-indigo-500/20 text-indigo-300"
+                    : "border-[#252e42] bg-[#161c2b] text-slate-400 hover:border-indigo-500/40 hover:text-indigo-300"
+                )}
+              >
+                <Slash className="h-3.5 w-3.5" />
+              </button>
+
+              <textarea
+                ref={textareaRef}
+                rows={2}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (slashSuggestions.length > 0 && !isStreaming) {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setSlashSelectedIndex(
+                        (i) => (i + 1) % slashSuggestions.length
+                      );
+                      return;
+                    }
+                    if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      setSlashSelectedIndex(
+                        (i) =>
+                          (i - 1 + slashSuggestions.length) %
+                          slashSuggestions.length
+                      );
+                      return;
+                    }
+                    if (e.key === "Tab") {
+                      e.preventDefault();
+                      const chosen =
+                        slashSuggestions[slashSelectedIndex] ||
+                        slashSuggestions[0];
+                      if (chosen) {
+                        handleSelectSlashSuggestion(chosen, "complete");
+                      }
+                      return;
+                    }
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      setInput("");
+                      return;
+                    }
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      const chosen =
+                        slashSuggestions[slashSelectedIndex] ||
+                        slashSuggestions[0];
+                      if (chosen) {
+                        handleSelectSlashSuggestion(chosen, "run");
+                      }
+                      return;
+                    }
+                  }
+
+                  if (e.key === "Escape" && showSlashHelp) {
+                    e.preventDefault();
+                    setShowSlashHelp(false);
+                    return;
+                  }
+
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                  }
+                }}
+                placeholder={
+                  activeSession?.repoOwner
+                    ? `给 My Atoms 下达指令（已绑定 ${activeSession.repoOwner}/${activeSession.repoName}）... 输入 / 使用快捷指令`
+                    : "给 My Atoms 发送指令，或输入 / 使用斜杠指令（如 /clear /repo /help）..."
+                }
+                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent text-xs leading-relaxed text-slate-100 placeholder:text-slate-500 outline-none"
+              />
+
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={() => abortRef.current?.abort()}
+                  className="flex h-8 shrink-0 items-center gap-1.5 rounded-xl bg-rose-600/90 px-3 text-xs font-medium text-white hover:bg-rose-500"
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                  停止
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!input.trim() || !activeSessionId}
+                  onClick={() => sendMessage()}
+                  className="flex h-8 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-40 transition-colors"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  发送
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Right Workspace Inspector */}
+      {inspectorOpen && (
+        <WorkspaceInspector
+          session={activeSession}
+          githubConnected={githubConnected}
+          stagedChanges={stagedChanges}
+          activeTab={inspectorTab}
+          onTabChange={setInspectorTab}
+          onOpenRepoPicker={() => setRepoModalOpen(true)}
+          onOpenIntegrations={() => setIntegrationsModalOpen(true)}
+          onInjectPrompt={(prompt, ctx) => {
+            setInput(prompt);
+            if (ctx) {
+              setAttachedContext((prev) =>
+                prev.some((c) => c.type === ctx.type && c.ref === ctx.ref)
+                  ? prev
+                  : [...prev, ctx]
+              );
+            }
+            textareaRef.current?.focus();
+          }}
+          onDiscardChange={handleDiscardChange}
+          onManualCommitSuccess={async () => {
+            if (activeSessionId) {
+              await loadSessionDetail(activeSessionId);
+            }
+          }}
+        />
+      )}
+
+      {/* Modals */}
+      <ModelConfigModal
+        open={modelsModalOpen}
+        onClose={() => setModelsModalOpen(false)}
+        models={models}
+        onModelsChanged={loadModels}
+      />
+
+      <IntegrationsModal
+        open={integrationsModalOpen}
+        onClose={() => setIntegrationsModalOpen(false)}
+        githubIntegration={githubIntegration}
+        catalog={catalog}
+        onIntegrationsChanged={loadIntegrations}
+      />
+
+      <RepoBindingModal
+        open={repoModalOpen}
+        onClose={() => setRepoModalOpen(false)}
+        currentOwner={activeSession?.repoOwner ?? null}
+        currentRepo={activeSession?.repoName ?? null}
+        currentBranch={activeSession?.baseBranch ?? null}
+        onBind={async (repo) => {
+          if (!activeSessionId) return;
+          await patchActiveSession(activeSessionId, {
+            repoOwner: repo.owner,
+            repoName: repo.name,
+            baseBranch: repo.baseBranch,
+          });
+          setInspectorOpen(true);
+          setInspectorTab("files");
+        }}
+        onUnbind={async () => {
+          if (!activeSessionId) return;
+          await patchActiveSession(activeSessionId, {
+            repoOwner: null,
+            repoName: null,
+            baseBranch: null,
+            workingBranch: null,
+          });
+        }}
+      />
+    </div>
+  );
+}
