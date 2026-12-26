@@ -26,6 +26,7 @@ function initializeSqlite(): Database.Database {
       model TEXT NOT NULL,
       temperature REAL NOT NULL DEFAULT 0.3,
       max_tokens INTEGER NOT NULL DEFAULT 0,
+      max_steps INTEGER NOT NULL DEFAULT 50,
       system_prompt TEXT NOT NULL DEFAULT '',
       is_default INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL,
@@ -122,6 +123,15 @@ function initializeSqlite(): Database.Database {
   `);
 
   // Idempotent column migrations for existing local SQLite databases
+  const modelCols = sqlite
+    .prepare("PRAGMA table_info(model_configs)")
+    .all() as Array<{ name: string }>;
+  if (!modelCols.some((c) => c.name === "max_steps")) {
+    sqlite.exec(
+      "ALTER TABLE model_configs ADD COLUMN max_steps INTEGER NOT NULL DEFAULT 50;"
+    );
+  }
+
   const sessionCols = sqlite
     .prepare("PRAGMA table_info(sessions)")
     .all() as Array<{ name: string }>;

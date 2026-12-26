@@ -14,6 +14,7 @@ const updateModelSchema = z.object({
   model: z.string().trim().min(1).max(160).optional(),
   temperature: z.number().min(0).max(2).optional(),
   maxTokens: z.number().int().min(0).max(128000).optional(),
+  maxSteps: z.number().int().min(1).max(100).optional(),
   systemPrompt: z.string().max(12000).optional(),
   isDefault: z.boolean().optional(),
 });
@@ -62,6 +63,7 @@ export async function PATCH(
       model: parsed.data.model ?? existing.model,
       temperature: parsed.data.temperature ?? existing.temperature,
       maxTokens: parsed.data.maxTokens ?? existing.maxTokens,
+      maxSteps: parsed.data.maxSteps ?? existing.maxSteps ?? 50,
       systemPrompt: parsed.data.systemPrompt ?? existing.systemPrompt,
       isDefault: parsed.data.isDefault ?? existing.isDefault,
       updatedAt: Date.now(),

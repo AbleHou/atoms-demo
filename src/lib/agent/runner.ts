@@ -25,7 +25,7 @@ import type {
   TokenUsageStats,
 } from "@/lib/types";
 
-const MAX_AGENT_STEPS = 12;
+const DEFAULT_MAX_AGENT_STEPS = 50;
 
 function parseToolArgs(raw: string): Record<string, unknown> {
   if (!raw || !raw.trim()) return {};
@@ -248,7 +248,12 @@ export async function runAgentLoop(params: {
     maxRetries: 1,
   });
 
-  for (let step = 1; step <= MAX_AGENT_STEPS; step++) {
+  const maxSteps = Math.min(
+    Math.max(modelConfig.maxSteps || DEFAULT_MAX_AGENT_STEPS, 1),
+    100
+  );
+
+  for (let step = 1; step <= maxSteps; step++) {
     if (signal.aborted) {
       emit({ type: "done", status: "aborted" });
       return;
@@ -708,7 +713,7 @@ export async function runAgentLoop(params: {
 
   emit({
     type: "error",
-    message: `已达到单轮最大工具执行步数（${MAX_AGENT_STEPS} 步），请继续发送指令以推进任务。`,
+    message: `已达到单轮最大工具执行步数（${maxSteps} 步），可在「模型服务配置」中调大上限或继续发送指令推进任务。`,
   });
   emit({ type: "done", status: "completed" });
 }

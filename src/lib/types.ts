@@ -8,6 +8,7 @@ export interface PublicModelConfig {
   model: string;
   temperature: number;
   maxTokens: number;
+  maxSteps: number;
   systemPrompt: string;
   isDefault: boolean;
   createdAt: number;

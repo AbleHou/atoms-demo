@@ -9,6 +9,7 @@ export const modelConfigs = sqliteTable("model_configs", {
   model: text("model").notNull(),
   temperature: real("temperature").notNull().default(0.3),
   maxTokens: integer("max_tokens").notNull().default(0),
+  maxSteps: integer("max_steps").notNull().default(50),
   systemPrompt: text("system_prompt").notNull().default(""),
   isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull(),

@@ -33,6 +33,7 @@ interface FormState {
   model: string;
   temperature: number;
   maxTokens: number;
+  maxSteps: number;
   systemPrompt: string;
   isDefault: boolean;
 }
@@ -46,6 +47,7 @@ const EMPTY_FORM: FormState = {
   model: "gpt-4.1",
   temperature: 0.3,
   maxTokens: 0,
+  maxSteps: 50,
   systemPrompt: "",
   isDefault: true,
 };
@@ -67,8 +69,12 @@ function isFormValidForSave(f: FormState): boolean {
   }
   const temp = Number(f.temperature);
   const maxTokens = Number(f.maxTokens);
+  const maxSteps = Number(f.maxSteps);
   if (!Number.isFinite(temp) || temp < 0 || temp > 2) return false;
   if (!Number.isInteger(maxTokens) || maxTokens < 0 || maxTokens > 128000) {
+    return false;
+  }
+  if (!Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 100) {
     return false;
   }
   // For a brand-new config whose provider requires an API key, require non-empty key for auto-save
@@ -143,6 +149,7 @@ export function ModelConfigModal({
       model: m.model,
       temperature: m.temperature,
       maxTokens: m.maxTokens,
+      maxSteps: m.maxSteps ?? 50,
       systemPrompt: m.systemPrompt,
       isDefault: m.isDefault,
     };
@@ -247,6 +254,7 @@ export function ModelConfigModal({
         model: form.model.trim(),
         temperature: Number(form.temperature),
         maxTokens: Number(form.maxTokens),
+        maxSteps: Number(form.maxSteps),
         systemPrompt: form.systemPrompt,
         isDefault: form.isDefault,
       };
@@ -534,7 +542,7 @@ export function ModelConfigModal({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
               <div>
                 <label className="mb-1 flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                   <span>Temperature</span>
@@ -551,15 +559,15 @@ export function ModelConfigModal({
                   onChange={(e) =>
                     setForm({ ...form, temperature: Number(e.target.value) })
                   }
-                  className="w-full accent-indigo-500"
+                  className="mt-2 w-full accent-indigo-500"
                 />
               </div>
 
               <div>
                 <label className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                   <span>Max Tokens</span>
-                  <span className="text-[10.5px] font-normal text-slate-500">
-                    {form.maxTokens === 0 ? "自动（由模型决定，推荐推理模型）" : "上限"}
+                  <span className="text-[10px] font-normal text-slate-500">
+                    {form.maxTokens === 0 ? "自动" : "上限"}
                   </span>
                 </label>
                 <input
@@ -568,7 +576,7 @@ export function ModelConfigModal({
                   max={128000}
                   step={1024}
                   value={form.maxTokens === 0 ? "" : form.maxTokens}
-                  placeholder="留空或 0 表示不限制（推荐）"
+                  placeholder="留空不限制"
                   onChange={(e) => {
                     const raw = e.target.value.trim();
                     setForm({
@@ -597,6 +605,49 @@ export function ModelConfigModal({
                       )}
                     >
                       {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <span>最大工具步数</span>
+                  <span className="text-[10px] font-normal text-slate-500">
+                    1 ~ 100
+                  </span>
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={form.maxSteps}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
+                    setForm({
+                      ...form,
+                      maxSteps: Number.isFinite(parsed)
+                        ? Math.min(100, Math.max(1, Math.floor(parsed)))
+                        : 50,
+                    });
+                  }}
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {[12, 25, 50, 100].map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setForm({ ...form, maxSteps: val })}
+                      className={cn(
+                        "rounded border px-1.5 py-0.5 font-mono text-[10px] transition-colors",
+                        form.maxSteps === val
+                          ? "border-indigo-500/60 bg-indigo-500/20 text-indigo-700 dark:text-indigo-200"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                      )}
+                    >
+                      {val}步
                     </button>
                   ))}
                 </div>

@@ -34,6 +34,7 @@ export function toPublicModelConfig(row: ModelConfigRow): PublicModelConfig {
     model: row.model,
     temperature: row.temperature,
     maxTokens: row.maxTokens,
+    maxSteps: row.maxSteps ?? 50,
     systemPrompt: row.systemPrompt,
     isDefault: row.isDefault,
     createdAt: row.createdAt,

@@ -15,6 +15,7 @@ const createModelSchema = z.object({
   model: z.string().trim().min(1, "请填写模型名称").max(160),
   temperature: z.number().min(0).max(2).default(0.3),
   maxTokens: z.number().int().min(0).max(128000).default(0),
+  maxSteps: z.number().int().min(1).max(100).default(50),
   systemPrompt: z.string().max(12000).default(""),
   isDefault: z.boolean().default(false),
 });
@@ -70,6 +71,7 @@ export async function POST(req: Request) {
       model: parsed.data.model,
       temperature: parsed.data.temperature,
       maxTokens: parsed.data.maxTokens,
+      maxSteps: parsed.data.maxSteps,
       systemPrompt: parsed.data.systemPrompt,
       isDefault: shouldBeDefault,
       createdAt: now,
