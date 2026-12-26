@@ -27,7 +27,7 @@
 
 ### 3. 工程化与部署交付
 - **自动化测试**：Vitest 零外部依赖核心单测套件（`pnpm test`，4 组 12 条用例，覆盖虚拟暂存 Overlay/Patch 边界、斜杠指令解析、Token 遥测与仿真仓库）。
-- **生产部署与 CI/CD**：Next.js `standalone` + 多阶段 Docker 构建 + Nginx HTTPS 反向代理（含 SSE 专属路由关闭缓冲与长超时配置）+ GitHub Actions 自动测试、构建并双 Tag（`vX.Y.Z` + `latest`）推送阿里云 ACR。
+- **生产部署与 CI/CD**：Next.js `standalone` + 多阶段 Docker 构建 + Nginx HTTPS 反向代理（含 SSE 专属路由关闭缓冲与长超时配置）+ GitHub Actions 自动测试、构建并双 Tag（`vX.Y.Z` + `latest`）推送至 GHCR。
 
 ---
 

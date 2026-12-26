@@ -1,6 +1,6 @@
 services:
   atoms:
-    image: registry.cn-shenzhen.aliyuncs.com/able-web/atoms:${ATOMS_TAG:-latest}
+    image: ghcr.io/ablehou/atoms-demo:${ATOMS_TAG:-latest}
     container_name: atoms
     expose:
       - "3000"
