@@ -23,6 +23,7 @@ import type {
   SessionSummary,
 } from "@/lib/types";
 import { cn, formatRelativeTime } from "@/lib/utils";
+import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 
 interface SessionSidebarProps {
   activeNav: "workbench" | "apps";
@@ -85,19 +86,19 @@ export function SessionSidebar({
   }
 
   return (
-    <aside className="flex h-full w-[272px] shrink-0 flex-col border-r border-[#1d2332] bg-[#0c0f16]">
+    <aside className="flex h-full w-[272px] shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-panel)]">
       {/* Brand Header */}
-      <div className="flex items-center justify-between border-b border-[#1b2230] px-4 py-3.5">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
         <div className="flex items-center gap-2.5">
           <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 shadow-lg shadow-indigo-500/20">
             <Atom className="h-4.5 w-4.5 text-white" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-sm font-bold tracking-tight text-white">
+              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
                 My Atoms
               </span>
-              <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-indigo-300 border border-indigo-500/30">
+              <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300 border border-indigo-500/30">
                 Demo
               </span>
             </div>
@@ -107,16 +108,16 @@ export function SessionSidebar({
       </div>
 
       {/* Top-Left Primary Navigation Menu: Workbench vs App Gallery */}
-      <div className="border-b border-[#1b2230] px-3 py-2">
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#1f2738] bg-[#0a0d14] p-1">
+      <div className="border-b border-[var(--border-subtle)] px-3 py-2">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1">
           <button
             type="button"
             onClick={() => onChangeNav("workbench")}
             className={cn(
               "flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-all",
               activeNav === "workbench"
-                ? "bg-[#192133] text-white shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-[var(--bg-elevated)] text-slate-900 dark:text-white shadow-sm"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             )}
           >
             <MessageSquare className="h-3.5 w-3.5 text-indigo-400" />
@@ -128,14 +129,14 @@ export function SessionSidebar({
             className={cn(
               "flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-all",
               activeNav === "apps"
-                ? "bg-[#192133] text-white shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-[var(--bg-elevated)] text-slate-900 dark:text-white shadow-sm"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             )}
           >
             <LayoutGrid className="h-3.5 w-3.5 text-emerald-400" />
             <span>应用展示</span>
             {publishedAppsCount > 0 && (
-              <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9.5px] text-emerald-300">
+              <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9.5px] text-emerald-700 dark:text-emerald-300">
                 {publishedAppsCount}
               </span>
             )}
@@ -157,7 +158,7 @@ export function SessionSidebar({
         <button
           type="button"
           onClick={onLaunchDemo}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-[11.5px] font-medium text-cyan-200 hover:border-cyan-400/60 hover:bg-cyan-500/18 active:scale-[0.99] transition-all"
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-[11.5px] font-medium text-cyan-800 dark:text-cyan-200 hover:border-cyan-400/60 hover:bg-cyan-500/18 active:scale-[0.99] transition-all"
         >
           <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
           体验内置 Demo 沙箱（免 Key）
@@ -170,7 +171,7 @@ export function SessionSidebar({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="搜索会话或仓库..."
-            className="w-full rounded-lg border border-[#202737] bg-[#121722] py-1.5 pl-8 pr-3 text-xs text-slate-200 placeholder:text-slate-500 outline-none focus:border-indigo-500/70"
+            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 pl-8 pr-3 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-500 outline-none focus:border-indigo-500/70"
           />
         </div>
       </div>
@@ -194,7 +195,7 @@ export function SessionSidebar({
                   "group relative cursor-pointer rounded-lg border px-2.5 py-2 transition-all",
                   isActive
                     ? "border-indigo-500/40 bg-indigo-500/12"
-                    : "border-transparent hover:bg-[#141a26]"
+                    : "border-transparent hover:bg-[var(--bg-hover)]"
                 )}
               >
                 {isEditing ? (
@@ -211,7 +212,7 @@ export function SessionSidebar({
                         if (e.key === "Enter") commitRename(session.id);
                         if (e.key === "Escape") setEditingId(null);
                       }}
-                      className="min-w-0 flex-1 rounded border border-indigo-500 bg-[#0b0e16] px-1.5 py-0.5 text-xs text-white outline-none"
+                      className="min-w-0 flex-1 rounded border border-indigo-500 bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs text-slate-900 dark:text-white outline-none"
                     />
                     <button
                       type="button"
@@ -223,7 +224,7 @@ export function SessionSidebar({
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-700"
+                      className="rounded p-1 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -236,14 +237,14 @@ export function SessionSidebar({
                           <Pin className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />
                         )}
                         {session.isDemo && (
-                          <span className="shrink-0 rounded bg-cyan-500/20 px-1 py-0.2 font-mono text-[9px] font-semibold uppercase text-cyan-300 border border-cyan-500/30">
+                          <span className="shrink-0 rounded bg-cyan-500/20 px-1 py-0.2 font-mono text-[9px] font-semibold uppercase text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
                             Demo
                           </span>
                         )}
                         <span
                           className={cn(
                             "truncate text-xs font-medium",
-                            isActive ? "text-white" : "text-slate-200"
+                            isActive ? "text-slate-900 dark:text-white" : "text-slate-800 dark:text-slate-200"
                           )}
                         >
                           {session.title}
@@ -257,7 +258,7 @@ export function SessionSidebar({
                             onTogglePinSession(session.id, !session.pinned);
                           }}
                           title={session.pinned ? "取消置顶" : "置顶"}
-                          className="rounded p-1 text-slate-400 hover:bg-[#1f2738] hover:text-amber-300"
+                          className="rounded p-1 text-slate-600 dark:text-slate-400 hover:bg-[var(--bg-hover)] hover:text-amber-300"
                         >
                           <Pin className="h-3 w-3" />
                         </button>
@@ -269,7 +270,7 @@ export function SessionSidebar({
                             setDraftTitle(session.title);
                           }}
                           title="重命名"
-                          className="rounded p-1 text-slate-400 hover:bg-[#1f2738] hover:text-slate-100"
+                          className="rounded p-1 text-slate-600 dark:text-slate-400 hover:bg-[var(--bg-hover)] hover:text-slate-900 dark:hover:text-slate-100"
                         >
                           <Edit3 className="h-3 w-3" />
                         </button>
@@ -280,7 +281,7 @@ export function SessionSidebar({
                             onDeleteSession(session.id);
                           }}
                           title="删除会话"
-                          className="rounded p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400"
+                          className="rounded p-1 text-slate-600 dark:text-slate-400 hover:bg-rose-500/15 hover:text-rose-400"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -290,7 +291,7 @@ export function SessionSidebar({
                     <div className="mt-1.5 flex items-center justify-between gap-2 text-[10.5px] text-slate-500">
                       <div className="flex min-w-0 items-center gap-1.5">
                         {session.repoOwner && session.repoName ? (
-                          <span className="inline-flex max-w-[140px] items-center gap-1 truncate rounded bg-[#151c2a] px-1.5 py-0.5 font-mono text-[10px] text-slate-300 border border-[#232c40]">
+                          <span className="inline-flex max-w-[140px] items-center gap-1 truncate rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:text-slate-300 border border-[var(--border-subtle)]">
                             <GitBranch className="h-2.5 w-2.5 shrink-0 text-indigo-400" />
                             <span className="truncate">{session.repoName}</span>
                           </span>
@@ -300,7 +301,7 @@ export function SessionSidebar({
                           </span>
                         )}
                         {session.stagedCount > 0 && (
-                          <span className="rounded bg-violet-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-violet-300 border border-violet-500/30">
+                          <span className="rounded bg-violet-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-violet-700 dark:text-violet-300 border border-violet-500/30">
                             {session.stagedCount} diff
                           </span>
                         )}
@@ -317,20 +318,22 @@ export function SessionSidebar({
         )}
       </div>
 
-      {/* Bottom Dock: Model Config & Integrations */}
-      <div className="border-t border-[#1b2230] bg-[#0a0d14] p-2.5 space-y-1.5">
+      {/* Bottom Dock: Theme Switcher, Model Config & Integrations */}
+      <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 space-y-2">
+        <ThemeSwitcher />
+
         <button
           type="button"
           onClick={onOpenModels}
-          className="flex w-full items-center justify-between rounded-lg border border-[#1f2737] bg-[#111622] px-3 py-2 text-left hover:border-indigo-500/40 hover:bg-[#151c2c] transition-colors"
+          className="flex w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left hover:border-indigo-500/40 hover:bg-[var(--bg-hover)] transition-colors"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <Cpu className="h-4 w-4 shrink-0 text-indigo-400" />
             <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-200">
+              <div className="text-xs font-medium text-slate-800 dark:text-slate-200">
                 模型服务配置
               </div>
-              <div className="truncate font-mono text-[10px] text-slate-400">
+              <div className="truncate font-mono text-[10px] text-slate-600 dark:text-slate-400">
                 {defaultModel ? defaultModel.model : "未配置 · 点击添加"}
               </div>
             </div>
@@ -346,15 +349,15 @@ export function SessionSidebar({
         <button
           type="button"
           onClick={onOpenIntegrations}
-          className="flex w-full items-center justify-between rounded-lg border border-[#1f2737] bg-[#111622] px-3 py-2 text-left hover:border-indigo-500/40 hover:bg-[#151c2c] transition-colors"
+          className="flex w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left hover:border-indigo-500/40 hover:bg-[var(--bg-hover)] transition-colors"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <Plug className="h-4 w-4 shrink-0 text-cyan-400" />
             <div className="min-w-0">
-              <div className="text-xs font-medium text-slate-200">
+              <div className="text-xs font-medium text-slate-800 dark:text-slate-200">
                 第三方连接器
               </div>
-              <div className="truncate text-[10px] text-slate-400">
+              <div className="truncate text-[10px] text-slate-600 dark:text-slate-400">
                 {ghConnected
                   ? `GitHub · @${githubIntegration?.metadata?.login}`
                   : "GitHub 未连接"}

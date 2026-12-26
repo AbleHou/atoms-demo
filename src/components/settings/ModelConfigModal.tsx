@@ -327,20 +327,20 @@ export function ModelConfigModal({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
     >
-      <div className="flex h-[640px] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#273044] bg-[#0e121b] shadow-2xl">
+      <div className="flex h-[640px] w-full max-w-4xl overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-panel)] shadow-2xl">
         {/* Left List */}
-        <div className="flex w-64 shrink-0 flex-col border-r border-[#1f2636] bg-[#0b0e16]">
-          <div className="flex items-center justify-between border-b border-[#1f2636] px-4 py-3.5">
+        <div className="flex w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-inset)]">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
             <div className="flex items-center gap-2">
               <Cpu className="h-4 w-4 text-indigo-400" />
-              <span className="text-sm font-semibold text-slate-100">
+              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 模型服务配置
               </span>
             </div>
             <button
               type="button"
               onClick={startNewModel}
-              className="flex items-center gap-1 rounded-md bg-indigo-600/20 px-2 py-1 text-xs font-medium text-indigo-300 hover:bg-indigo-600/30 transition-colors"
+              className="flex items-center gap-1 rounded-md bg-indigo-600/20 px-2 py-1 text-xs font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600/30 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               新增
@@ -349,7 +349,7 @@ export function ModelConfigModal({
 
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {models.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-[#242c3e] p-4 text-center text-xs text-slate-500">
+              <div className="rounded-lg border border-dashed border-[var(--border-subtle)] p-4 text-center text-xs text-slate-500">
                 暂无模型配置
                 <br />
                 在右侧配置一个 OpenAI 兼容服务
@@ -363,19 +363,19 @@ export function ModelConfigModal({
                     "group flex cursor-pointer items-start justify-between rounded-lg border px-3 py-2.5 transition-all",
                     form.id === m.id
                       ? "border-indigo-500/50 bg-indigo-500/10"
-                      : "border-transparent hover:bg-[#151b29]"
+                      : "border-transparent hover:bg-[var(--bg-hover)]"
                   )}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-medium text-slate-100">
+                      <span className="truncate text-xs font-medium text-slate-900 dark:text-slate-100">
                         {m.name}
                       </span>
                       {m.isDefault && (
                         <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />
                       )}
                     </div>
-                    <div className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
+                    <div className="mt-0.5 truncate font-mono text-[11px] text-slate-600 dark:text-slate-400">
                       {m.model}
                     </div>
                     <div className="mt-0.5 truncate text-[10px] text-slate-500">
@@ -401,19 +401,19 @@ export function ModelConfigModal({
 
         {/* Right Form */}
         <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[#1f2636] px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {form.id ? "编辑 OpenAI 兼容模型" : "新建 OpenAI 兼容模型"}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 支持 OpenAI / DeepSeek / OpenRouter / Ollama / vLLM / OneAPI 等任意兼容接口
               </p>
             </div>
             <button
               type="button"
               onClick={() => void handleRequestClose()}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-[#1a2130] hover:text-slate-100"
+              className="rounded-lg p-1.5 text-slate-600 dark:text-slate-400 hover:bg-[var(--bg-hover)] hover:text-slate-900 dark:hover:text-slate-100"
             >
               <X className="h-4 w-4" />
             </button>
@@ -425,7 +425,7 @@ export function ModelConfigModal({
           >
             {/* Presets */}
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 快捷服务商预设
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -437,8 +437,8 @@ export function ModelConfigModal({
                     className={cn(
                       "rounded-md border px-2.5 py-1 text-xs transition-colors",
                       form.providerPreset === preset.id
-                        ? "border-indigo-500 bg-indigo-500/20 text-indigo-200"
-                        : "border-[#262f42] bg-[#131824] text-slate-300 hover:border-slate-500"
+                        ? "border-indigo-500 bg-indigo-500/20 text-indigo-700 dark:text-indigo-200"
+                        : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-slate-700 dark:text-slate-300 hover:border-slate-500"
                     )}
                   >
                     {preset.label}
@@ -454,7 +454,7 @@ export function ModelConfigModal({
 
             <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   配置名称
                 </label>
                 <input
@@ -463,12 +463,12 @@ export function ModelConfigModal({
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="例如：DeepSeek-V3 生产"
-                  className="w-full rounded-lg border border-[#263044] bg-[#121722] px-3 py-2 text-xs text-slate-100 outline-none focus:border-indigo-500"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   模型 ID (Model)
                 </label>
                 <input
@@ -477,7 +477,7 @@ export function ModelConfigModal({
                   value={form.model}
                   onChange={(e) => setForm({ ...form, model: e.target.value })}
                   placeholder="gpt-4.1 / deepseek-chat / qwen2.5-coder"
-                  className="w-full rounded-lg border border-[#263044] bg-[#121722] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
                 />
               </div>
             </div>
@@ -490,7 +490,7 @@ export function ModelConfigModal({
                     key={m}
                     type="button"
                     onClick={() => setForm({ ...form, model: m })}
-                    className="rounded border border-[#252e40] bg-[#121722] px-2 py-0.5 font-mono text-[11px] text-slate-300 hover:border-indigo-500/60 hover:text-indigo-200"
+                    className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-slate-700 dark:text-slate-300 hover:border-indigo-500/60 hover:text-indigo-200"
                   >
                     {m}
                   </button>
@@ -499,7 +499,7 @@ export function ModelConfigModal({
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 API Base URL
               </label>
               <input
@@ -508,12 +508,12 @@ export function ModelConfigModal({
                 value={form.baseUrl}
                 onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
                 placeholder="https://api.openai.com/v1"
-                className="w-full rounded-lg border border-[#263044] bg-[#121722] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
               />
             </div>
 
             <div>
-              <label className="mb-1 flex items-center justify-between text-xs font-medium text-slate-300">
+              <label className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                 <span>API Key</span>
                 {editingModel?.hasApiKey && (
                   <span className="font-mono text-[11px] text-slate-500">
@@ -530,15 +530,15 @@ export function ModelConfigModal({
                     ? "留空则保留原 API Key"
                     : "sk-...（本地 Ollama 可留空或填 ollama）"
                 }
-                className="w-full rounded-lg border border-[#263044] bg-[#121722] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3.5">
               <div>
-                <label className="mb-1 flex justify-between text-xs font-medium text-slate-300">
+                <label className="mb-1 flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                   <span>Temperature</span>
-                  <span className="font-mono text-indigo-300">
+                  <span className="font-mono text-indigo-600 dark:text-indigo-300">
                     {form.temperature}
                   </span>
                 </label>
@@ -556,7 +556,7 @@ export function ModelConfigModal({
               </div>
 
               <div>
-                <label className="mb-1 flex items-center justify-between text-xs font-medium text-slate-300">
+                <label className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                   <span>Max Tokens</span>
                   <span className="text-[10.5px] font-normal text-slate-500">
                     {form.maxTokens === 0 ? "自动（由模型决定，推荐推理模型）" : "上限"}
@@ -576,7 +576,7 @@ export function ModelConfigModal({
                       maxTokens: raw === "" ? 0 : Math.max(0, Number(raw) || 0),
                     });
                   }}
-                  className="w-full rounded-lg border border-[#263044] bg-[#121722] px-3 py-1.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 outline-none focus:border-indigo-500"
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-500 outline-none focus:border-indigo-500"
                 />
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {[
@@ -592,8 +592,8 @@ export function ModelConfigModal({
                       className={cn(
                         "rounded border px-1.5 py-0.5 font-mono text-[10px] transition-colors",
                         form.maxTokens === opt.val
-                          ? "border-indigo-500/60 bg-indigo-500/20 text-indigo-200"
-                          : "border-[#252e40] bg-[#121722] text-slate-400 hover:text-slate-200"
+                          ? "border-indigo-500/60 bg-indigo-500/20 text-indigo-700 dark:text-indigo-200"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                       )}
                     >
                       {opt.label}
@@ -604,7 +604,7 @@ export function ModelConfigModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 追加系统提示词（可选）
               </label>
               <textarea
@@ -614,24 +614,24 @@ export function ModelConfigModal({
                   setForm({ ...form, systemPrompt: e.target.value })
                 }
                 placeholder="例如：优先使用 TypeScript 严格模式，代码注释保持简洁中文..."
-                className="w-full rounded-lg border border-[#263044] bg-[#121722] px-3 py-2 text-xs text-slate-100 outline-none focus:border-indigo-500"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
               />
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={form.isDefault}
                 onChange={(e) =>
                   setForm({ ...form, isDefault: e.target.checked })
                 }
-                className="rounded border-slate-600 bg-[#121722] accent-indigo-500"
+                className="rounded border-slate-600 bg-[var(--bg-surface)] accent-indigo-500"
               />
               设为新建会话的默认模型
             </label>
 
             {error && (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
                 <XCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -642,8 +642,8 @@ export function ModelConfigModal({
                 className={cn(
                   "rounded-lg border px-3 py-2 text-xs",
                   testResult.ok
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                    : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
                 )}
               >
                 <div className="flex items-center gap-2">
@@ -657,7 +657,7 @@ export function ModelConfigModal({
                 {testResult.availableModels &&
                   testResult.availableModels.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
-                      <span className="text-[11px] text-emerald-200/70">
+                      <span className="text-[11px] text-emerald-700/80 dark:text-emerald-200/70">
                         检测到端点模型：
                       </span>
                       {testResult.availableModels.slice(0, 10).map((m) => (
@@ -665,7 +665,7 @@ export function ModelConfigModal({
                           key={m}
                           type="button"
                           onClick={() => setForm({ ...form, model: m })}
-                          className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200 hover:bg-emerald-500/25"
+                          className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] text-emerald-800 dark:text-emerald-200 hover:bg-emerald-500/25"
                         >
                           {m}
                         </button>
@@ -675,12 +675,12 @@ export function ModelConfigModal({
               </div>
             )}
 
-            <div className="flex items-center justify-between border-t border-[#1f2636] pt-4">
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
               <button
                 type="button"
                 disabled={testing || !form.baseUrl || !form.model}
                 onClick={handleTest}
-                className="flex items-center gap-1.5 rounded-lg border border-[#2d384f] bg-[#151c2a] px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-[#1c2537] disabled:opacity-50 transition-colors"
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-[var(--bg-hover)] disabled:opacity-50 transition-colors"
               >
                 {testing ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -695,7 +695,7 @@ export function ModelConfigModal({
                   type="button"
                   disabled={saving}
                   onClick={() => void handleRequestClose()}
-                  className="rounded-lg px-3.5 py-2 text-xs text-slate-400 hover:text-slate-200 disabled:opacity-50"
+                  className="rounded-lg px-3.5 py-2 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 disabled:opacity-50"
                 >
                   关闭
                 </button>

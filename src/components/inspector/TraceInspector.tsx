@@ -237,10 +237,10 @@ export function TraceInspector({
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* KPI Metrics Grid */}
-      <div className="border-b border-[#1b2230] p-3 space-y-2.5 bg-[#0d111a]">
+      <div className="border-b border-[var(--border-subtle)] p-3 space-y-2.5 bg-[var(--bg-inset)]">
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl border border-[#1f2739] bg-[#111623] p-2.5">
-            <div className="flex items-center justify-between text-[10.5px] text-slate-400">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+            <div className="flex items-center justify-between text-[10.5px] text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-1">
                 <Sparkles className="h-3 w-3 text-indigo-400" />
                 累计 Tokens
@@ -249,7 +249,7 @@ export function TraceInspector({
                 <span className="text-[9.5px] text-slate-500">估算</span>
               )}
             </div>
-            <div className="mt-1 font-mono text-base font-semibold text-white">
+            <div className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
               {stats.totalTokens.toLocaleString()}
             </div>
             <div className="mt-0.5 font-mono text-[10px] text-slate-500">
@@ -261,12 +261,12 @@ export function TraceInspector({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1f2739] bg-[#111623] p-2.5">
-            <div className="flex items-center gap-1 text-[10.5px] text-slate-400">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+            <div className="flex items-center gap-1 text-[10.5px] text-slate-600 dark:text-slate-400">
               <Clock className="h-3 w-3 text-cyan-400" />
               执行耗时 / TTFT
             </div>
-            <div className="mt-1 font-mono text-base font-semibold text-white">
+            <div className="mt-1 font-mono text-base font-semibold text-slate-900 dark:text-white">
               {formatDuration(stats.totalDurationMs)}
             </div>
             <div className="mt-0.5 font-mono text-[10px] text-slate-500">
@@ -274,25 +274,25 @@ export function TraceInspector({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1f2739] bg-[#111623] p-2.5">
-            <div className="flex items-center gap-1 text-[10.5px] text-slate-400">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+            <div className="flex items-center gap-1 text-[10.5px] text-slate-600 dark:text-slate-400">
               <Cpu className="h-3 w-3 text-violet-400" />
               LLM 轮次
             </div>
-            <div className="mt-1 font-mono text-sm font-semibold text-white">
+            <div className="mt-1 font-mono text-sm font-semibold text-slate-900 dark:text-white">
               {stats.llmCalls} steps
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1f2739] bg-[#111623] p-2.5">
-            <div className="flex items-center gap-1 text-[10.5px] text-slate-400">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+            <div className="flex items-center gap-1 text-[10.5px] text-slate-600 dark:text-slate-400">
               <Wrench className="h-3 w-3 text-emerald-400" />
               工具调用
             </div>
-            <div className="mt-1 flex items-center gap-1.5 font-mono text-sm font-semibold text-white">
+            <div className="mt-1 flex items-center gap-1.5 font-mono text-sm font-semibold text-slate-900 dark:text-white">
               <span>{stats.toolCalls} calls</span>
               {stats.toolErrors > 0 && (
-                <span className="rounded bg-rose-500/20 px-1 text-[10px] text-rose-300">
+                <span className="rounded bg-rose-500/20 px-1 text-[10px] text-rose-700 dark:text-rose-300">
                   {stats.toolErrors} err
                 </span>
               )}
@@ -301,14 +301,14 @@ export function TraceInspector({
         </div>
 
         {/* Context Budget Progress Bar & Actions */}
-        <div className="rounded-xl border border-[#1f2739] bg-[#111623] p-2.5 space-y-2">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 space-y-2">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-slate-300 font-medium">上下文窗口占用</span>
-            <span className="font-mono text-slate-400">
+            <span className="text-slate-700 dark:text-slate-300 font-medium">上下文窗口占用</span>
+            <span className="font-mono text-slate-600 dark:text-slate-400">
               {formatNumber(stats.latestContextTokens)} / 128k ({contextPct}%)
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1b2234]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
             <div
               className={cn(
                 "h-full rounded-full transition-all duration-500",
@@ -326,7 +326,7 @@ export function TraceInspector({
               type="button"
               disabled={compacting || isStreaming || messages.length < 3}
               onClick={() => void onCompact()}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-indigo-500/35 bg-indigo-500/12 px-2.5 py-1.5 text-[11px] font-medium text-indigo-200 hover:bg-indigo-500/22 disabled:opacity-45 transition-colors"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-indigo-500/35 bg-indigo-500/12 px-2.5 py-1.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/22 disabled:opacity-45 transition-colors"
             >
               {compacting ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -341,7 +341,7 @@ export function TraceInspector({
               disabled={spans.length === 0}
               onClick={handleExportTrace}
               title="导出完整 Trace JSON 用于离线分析与评测"
-              className="flex items-center gap-1 rounded-lg border border-[#263046] bg-[#151c2b] px-2.5 py-1.5 text-[11px] text-slate-300 hover:text-white disabled:opacity-40 transition-colors"
+              className="flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-[11px] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white disabled:opacity-40 transition-colors"
             >
               <Download className="h-3 w-3" />
               导出
@@ -352,8 +352,8 @@ export function TraceInspector({
 
       {/* Execution Waterfall Spans */}
       <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
-        <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
-          <span className="flex items-center gap-1.5 font-semibold text-slate-300">
+        <div className="mb-2 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
+          <span className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
             <Activity className="h-3.5 w-3.5 text-indigo-400" />
             执行轨迹瀑布图 ({spans.length})
           </span>
@@ -365,7 +365,7 @@ export function TraceInspector({
         {spans.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <Activity className="h-8 w-8 text-slate-600" />
-            <p className="mt-2.5 text-xs font-medium text-slate-300">
+            <p className="mt-2.5 text-xs font-medium text-slate-700 dark:text-slate-300">
               暂无执行轨迹
             </p>
             <p className="mt-1 max-w-[260px] text-[11px] leading-relaxed text-slate-500">
@@ -401,14 +401,14 @@ export function TraceInspector({
             return (
               <div
                 key={span.id}
-                className="overflow-hidden rounded-lg border border-[#1f2738] bg-[#101522]"
+                className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
               >
                 <button
                   type="button"
                   onClick={() =>
                     setExpandedSpanId(isExpanded ? null : span.id)
                   }
-                  className="w-full px-2.5 py-2 text-left hover:bg-white/[0.02] transition-colors"
+                  className="w-full px-2.5 py-2 text-left hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.02] transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px]">
                     <div className="flex min-w-0 items-center gap-1.5">
@@ -421,14 +421,14 @@ export function TraceInspector({
                         className={cn(
                           "shrink-0 rounded px-1 py-0.2 font-mono text-[9.5px] font-semibold uppercase",
                           span.kind === "llm"
-                            ? "bg-indigo-500/20 text-indigo-300"
+                            ? "bg-indigo-500/20 text-indigo-600 dark:text-indigo-300"
                             : span.kind === "compact"
-                            ? "bg-emerald-500/20 text-emerald-300"
+                            ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
                             : span.riskLevel === "write"
-                            ? "bg-amber-500/20 text-amber-300"
+                            ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
                             : span.riskLevel === "stage"
-                            ? "bg-violet-500/20 text-violet-300"
-                            : "bg-cyan-500/15 text-cyan-300"
+                            ? "bg-violet-500/20 text-violet-700 dark:text-violet-300"
+                            : "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
                         )}
                       >
                         {span.kind === "llm"
@@ -437,12 +437,12 @@ export function TraceInspector({
                           ? "COMPACT"
                           : span.riskLevel || "TOOL"}
                       </span>
-                      <span className="truncate font-mono text-slate-200">
+                      <span className="truncate font-mono text-slate-800 dark:text-slate-200">
                         {span.label}
                       </span>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] text-slate-400">
+                    <div className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] text-slate-600 dark:text-slate-400">
                       <span>{formatDuration(span.durationMs)}</span>
                       {isExpanded ? (
                         <ChevronDown className="h-3 w-3 text-slate-500" />
@@ -453,7 +453,7 @@ export function TraceInspector({
                   </div>
 
                   {/* Waterfall Bar */}
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#182032] relative">
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)] relative">
                     <div
                       className={cn("absolute top-0 bottom-0 rounded-full", barColor)}
                       style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
@@ -472,7 +472,7 @@ export function TraceInspector({
                         <span>TTFT {formatDuration(span.firstTokenMs)}</span>
                       )}
                       {span.totalTokens !== undefined && (
-                        <span className="text-indigo-300/80">
+                        <span className="text-indigo-600/80 dark:text-indigo-300/80">
                           {span.estimated ? "~" : ""}
                           {span.totalTokens.toLocaleString()} tok
                         </span>
@@ -482,20 +482,20 @@ export function TraceInspector({
                 </button>
 
                 {isExpanded && (
-                  <div className="border-t border-[#1c2334] bg-[#0a0d15] p-2.5 text-[11px] font-mono text-slate-400 space-y-1.5">
+                  <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 text-[11px] font-mono text-slate-600 dark:text-slate-400 space-y-1.5">
                     {span.kind === "llm" && span.totalTokens !== undefined && (
                       <div className="flex flex-wrap gap-2 text-[10.5px]">
                         <span>Prompt: {span.promptTokens}</span>
                         <span>Completion: {span.completionTokens}</span>
                         {span.reasoningTokens ? (
-                          <span className="text-indigo-300">
+                          <span className="text-indigo-600 dark:text-indigo-300">
                             Reasoning: {span.reasoningTokens}
                           </span>
                         ) : null}
                       </div>
                     )}
                     {span.detailText && (
-                      <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-all rounded bg-[#101522] p-2 text-[10.5px] text-slate-300">
+                      <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-all rounded bg-[var(--bg-surface)] p-2 text-[10.5px] text-slate-700 dark:text-slate-300">
                         {span.detailText}
                       </pre>
                     )}

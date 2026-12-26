@@ -169,20 +169,20 @@ export function RepoBindingModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#273044] bg-[#0e121b] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#1f2636] px-5 py-3.5">
+      <div className="flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-panel)] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               绑定 GitHub 远程仓库到当前会话
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               绑定后 Agent 可实时探索代码树、检索代码、处理 Issue/PR 并暂存 Diff
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-[#1a2130] hover:text-white"
+            className="rounded-lg p-1.5 text-slate-600 dark:text-slate-400 hover:bg-[var(--bg-hover)] hover:text-slate-900 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -197,12 +197,12 @@ export function RepoBindingModal({
               onChange={(e) => setManualInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSelectManual()}
               placeholder="也可直接输入任意仓库 owner/repo（如 octocat/Hello-World）"
-              className="flex-1 rounded-lg border border-[#263044] bg-[#121722] px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500"
+              className="flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
             />
             <button
               type="button"
               onClick={handleSelectManual}
-              className="rounded-lg border border-[#2b354b] bg-[#161d2c] px-3 py-2 text-xs text-slate-200 hover:bg-[#1e273a]"
+              className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-slate-800 dark:text-slate-200 hover:bg-[var(--bg-hover)]"
             >
               定位仓库
             </button>
@@ -216,20 +216,20 @@ export function RepoBindingModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="筛选你的 GitHub 仓库..."
-              className="w-full rounded-lg border border-[#232b3d] bg-[#111622] py-2 pl-8 pr-3 text-xs text-slate-200 outline-none focus:border-indigo-500"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2 pl-8 pr-3 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500"
             />
           </div>
 
           {error && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
               {error}
             </div>
           )}
 
           {/* Repo list */}
-          <div className="max-h-60 overflow-y-auto rounded-xl border border-[#1f2737] bg-[#0b0e16] divide-y divide-[#171d2a]">
+          <div className="max-h-60 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] divide-y divide-[var(--border-subtle)]">
             {loadingRepos ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-400">
+              <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-600 dark:text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
                 正在从 GitHub 拉取仓库列表...
               </div>
@@ -257,7 +257,7 @@ export function RepoBindingModal({
                       "flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors",
                       isSelected
                         ? "bg-indigo-500/15"
-                        : "hover:bg-[#141a27]"
+                        : "hover:bg-[var(--bg-hover)]"
                     )}
                   >
                     <div className="min-w-0 flex-1 pr-3">
@@ -265,13 +265,13 @@ export function RepoBindingModal({
                         {repo.private ? (
                           <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                         ) : (
-                          <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <Globe className="h-3.5 w-3.5 shrink-0 text-slate-600 dark:text-slate-400" />
                         )}
-                        <span className="truncate font-mono text-xs font-medium text-slate-100">
+                        <span className="truncate font-mono text-xs font-medium text-slate-900 dark:text-slate-100">
                           {repo.fullName}
                         </span>
                         {repo.language && (
-                          <span className="rounded bg-[#1a2232] px-1.5 py-0.5 text-[10px] text-slate-400">
+                          <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] text-slate-600 dark:text-slate-400">
                             {repo.language}
                           </span>
                         )}
@@ -302,10 +302,10 @@ export function RepoBindingModal({
             <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/8 p-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-semibold text-indigo-200">
+                  <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-200">
                     已选仓库：{selectedRepo.owner}/{selectedRepo.name}
                   </div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
                     选择基线分支（Agent 读取代码和创建 PR 的目标基线）
                   </div>
                 </div>
@@ -317,7 +317,7 @@ export function RepoBindingModal({
                     <select
                       value={selectedBranch}
                       onChange={(e) => setSelectedBranch(e.target.value)}
-                      className="rounded-lg border border-[#2c3750] bg-[#0d121d] px-2.5 py-1.5 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500"
+                      className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
                     >
                       {(branches.length > 0
                         ? branches
@@ -335,7 +335,7 @@ export function RepoBindingModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#1f2636] px-5 py-3.5">
+        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-5 py-3.5">
           {currentOwner && currentRepo ? (
             <button
               type="button"
@@ -343,7 +343,7 @@ export function RepoBindingModal({
                 await onUnbind();
                 onClose();
               }}
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/20"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-700 dark:text-rose-300 hover:bg-rose-500/20"
             >
               解绑当前仓库
             </button>
@@ -355,7 +355,7 @@ export function RepoBindingModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200"
+              className="rounded-lg px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             >
               取消
             </button>

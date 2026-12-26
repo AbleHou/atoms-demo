@@ -56,9 +56,9 @@ export function DiffViewer({
   }, [original, proposed, action]);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[#232a3a] bg-[#0a0d14]">
-      <div className="flex items-center justify-between border-b border-[#1d2433] bg-[#111622] px-3 py-1.5 text-[11px]">
-        <span className="font-mono text-slate-400">Unified Diff</span>
+    <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)]">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px]">
+        <span className="font-mono text-slate-600 dark:text-slate-400">Unified Diff</span>
         <div className="flex items-center gap-2 font-mono">
           <span className="text-emerald-400">+{addedCount}</span>
           <span className="text-rose-400">-{removedCount}</span>
@@ -73,16 +73,16 @@ export function DiffViewer({
               key={idx}
               className={
                 row.type === "added"
-                  ? "flex bg-emerald-500/12 text-emerald-200"
+                  ? "flex bg-emerald-500/12 text-emerald-800 dark:text-emerald-200"
                   : row.type === "removed"
-                  ? "flex bg-rose-500/12 text-rose-200"
-                  : "flex text-slate-400"
+                  ? "flex bg-rose-500/12 text-rose-800 dark:text-rose-200"
+                  : "flex text-slate-600 dark:text-slate-400"
               }
             >
-              <span className="w-9 shrink-0 select-none border-r border-[#1c2333] px-1.5 text-right text-[10px] text-slate-600">
+              <span className="w-9 shrink-0 select-none border-r border-[var(--border-subtle)] px-1.5 text-right text-[10px] text-slate-600">
                 {row.oldNum ?? ""}
               </span>
-              <span className="w-9 shrink-0 select-none border-r border-[#1c2333] px-1.5 text-right text-[10px] text-slate-600">
+              <span className="w-9 shrink-0 select-none border-r border-[var(--border-subtle)] px-1.5 text-right text-[10px] text-slate-600">
                 {row.newNum ?? ""}
               </span>
               <span className="w-5 shrink-0 select-none text-center">

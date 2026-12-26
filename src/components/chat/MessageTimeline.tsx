@@ -67,11 +67,11 @@ function ReasoningBlock({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="mb-2.5 overflow-hidden rounded-xl border border-indigo-500/25 bg-[#101423]">
+    <div className="mb-2.5 overflow-hidden rounded-xl border border-indigo-500/25 bg-[var(--bg-surface)]">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center justify-between px-3 py-2 text-xs text-indigo-300 hover:bg-indigo-500/10 transition-colors"
+        className="flex w-full items-center justify-between px-3 py-2 text-xs text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/10 transition-colors"
       >
         <span className="flex items-center gap-2 font-medium">
           <Brain className="h-3.5 w-3.5" />
@@ -87,7 +87,7 @@ function ReasoningBlock({
         )}
       </button>
       {expanded && (
-        <div className="border-t border-indigo-500/15 px-3 py-2.5 text-xs leading-relaxed text-slate-400 whitespace-pre-wrap font-mono">
+        <div className="border-t border-indigo-500/15 px-3 py-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400 whitespace-pre-wrap font-mono">
           {reasoning}
         </div>
       )}
@@ -139,14 +139,14 @@ function ToolCallCard({
           : isError
           ? "border-rose-500/35 bg-rose-500/8"
           : isStage
-          ? "border-violet-500/30 bg-[#121426]"
-          : "border-[#222b3d] bg-[#111622]"
+          ? "border-violet-500/30 bg-[var(--bg-surface)]"
+          : "border-[var(--border-subtle)] bg-[var(--bg-surface)]"
       )}
     >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-white/[0.02]"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-slate-900/[0.03] dark:hover:bg-white/[0.02]"
       >
         <div className="flex min-w-0 items-center gap-2">
           {isAwaiting ? (
@@ -159,11 +159,11 @@ function ToolCallCard({
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
           )}
 
-          <span className="font-mono font-semibold text-slate-200">
+          <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
             {toolName}
           </span>
           {argPreview && (
-            <span className="truncate font-mono text-[11px] text-slate-400">
+            <span className="truncate font-mono text-[11px] text-slate-600 dark:text-slate-400">
               ({argPreview})
             </span>
           )}
@@ -174,10 +174,10 @@ function ToolCallCard({
             className={cn(
               "rounded px-1.5 py-0.5 text-[10px] font-medium",
               isWrite
-                ? "bg-amber-500/15 text-amber-300"
+                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                 : isStage
-                ? "bg-violet-500/20 text-violet-300"
-                : "bg-slate-800 text-slate-400"
+                ? "bg-violet-500/20 text-violet-700 dark:text-violet-300"
+                : "bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
             )}
           >
             {isWrite ? "GitHub Write" : isStage ? "Virtual Stage" : "Read"}
@@ -191,12 +191,12 @@ function ToolCallCard({
       </button>
 
       {open && (
-        <div className="border-t border-[#1f2738] bg-[#0a0d14] p-3 space-y-2.5 font-mono text-[11px]">
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 space-y-2.5 font-mono text-[11px]">
           <div>
             <div className="mb-1 text-[10px] uppercase tracking-wider text-slate-500">
               Arguments
             </div>
-            <pre className="max-h-40 overflow-auto rounded bg-[#101521] p-2 text-slate-300">
+            <pre className="max-h-40 overflow-auto rounded bg-[var(--bg-surface)] p-2 text-slate-700 dark:text-slate-300">
               {JSON.stringify(parsedArgs, null, 2)}
             </pre>
           </div>
@@ -209,8 +209,8 @@ function ToolCallCard({
                 className={cn(
                   "max-h-56 overflow-auto rounded p-2 whitespace-pre-wrap break-all",
                   isError
-                    ? "bg-rose-950/40 text-rose-200"
-                    : "bg-[#101521] text-slate-300"
+                    ? "bg-rose-500/12 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200"
+                    : "bg-[var(--bg-surface)] text-slate-700 dark:text-slate-300"
                 )}
               >
                 {resultMsg.content}
@@ -246,14 +246,14 @@ function ApprovalCard({
   if (pendingItems.length === 0) return null;
 
   return (
-    <div className="mt-3 rounded-xl border border-amber-500/45 bg-gradient-to-b from-amber-500/12 to-[#131722] p-4 shadow-lg">
+    <div className="mt-3 rounded-xl border border-amber-500/45 bg-gradient-to-b from-amber-500/12 to-[var(--bg-surface)] p-4 shadow-lg">
       <div className="flex items-start gap-2.5">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-semibold text-amber-200">
+          <div className="text-xs font-semibold text-amber-800 dark:text-amber-200">
             需要你批准远程 GitHub 写入操作
           </div>
-          <p className="mt-0.5 text-[11.5px] text-slate-300">
+          <p className="mt-0.5 text-[11.5px] text-slate-700 dark:text-slate-300">
             Agent 准备执行以下会修改远程仓库的操作，请确认参数后决定是否放行：
           </p>
 
@@ -261,16 +261,16 @@ function ApprovalCard({
             {pendingItems.map((item) => (
               <div
                 key={item.toolCallId}
-                className="rounded-lg border border-[#2a3245] bg-[#0b0f17] p-2.5 text-xs"
+                className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-inset)] p-2.5 text-xs"
               >
-                <div className="flex items-center gap-2 font-medium text-slate-100">
+                <div className="flex items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
                   <Wrench className="h-3.5 w-3.5 text-amber-400" />
                   <span>{item.summary}</span>
                   <span className="font-mono text-[10.5px] text-slate-500">
                     ({item.toolName})
                   </span>
                 </div>
-                <pre className="mt-1.5 max-h-36 overflow-auto font-mono text-[11px] text-slate-400">
+                <pre className="mt-1.5 max-h-36 overflow-auto font-mono text-[11px] text-slate-600 dark:text-slate-400">
                   {JSON.stringify(item.arguments, null, 2)}
                 </pre>
               </div>
@@ -282,7 +282,7 @@ function ApprovalCard({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="如果拒绝，可在此填写修改意见反馈给 Agent（可选）"
-            className="mt-3 w-full rounded-lg border border-[#283145] bg-[#0b0f17] px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-amber-400/70"
+            className="mt-3 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-inset)] px-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-amber-400/70"
           />
 
           <div className="mt-3 flex items-center gap-2">
@@ -316,7 +316,7 @@ function ApprovalCard({
                   }))
                 )
               }
-              className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-1.5 text-xs font-medium text-rose-800 dark:text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
             >
               <XCircle className="h-3.5 w-3.5" />
               拒绝操作
@@ -502,16 +502,16 @@ export function MessageTimeline({
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 shadow-xl shadow-indigo-500/20">
             <Atom className="h-7 w-7 text-white" />
           </div>
-          <h1 className="mt-4 text-xl font-bold tracking-tight text-white">
+          <h1 className="mt-4 text-xl font-bold tracking-tight text-slate-900 dark:text-white">
             Welcome to My Atoms
           </h1>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             你的 Web 版 AI Agent 开发工作台 · 支持任意 OpenAI 兼容模型与纯 GitHub API 远程协作
           </p>
 
           {/* Demo Sandbox Ready Banner OR Onboarding checklist OR per-session repo quick action */}
           {isDemo ? (
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/12 px-4 py-1.5 text-xs text-cyan-200">
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/12 px-4 py-1.5 text-xs text-cyan-800 dark:text-cyan-200">
               <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
               <span>
                 内置 Demo 沙箱已就绪 · 无需 API Key 或 GitHub PAT，点击下方任意场景立即体验
@@ -525,8 +525,8 @@ export function MessageTimeline({
                 className={cn(
                   "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors",
                   hasModelConfigured
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300/90"
-                    : "border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300/90"
+                    : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20"
                 )}
               >
                 {hasModelConfigured ? (
@@ -543,8 +543,8 @@ export function MessageTimeline({
                 className={cn(
                   "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors",
                   githubConnected
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300/90"
-                    : "border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300/90"
+                    : "border-cyan-500/40 bg-cyan-500/10 text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/20"
                 )}
               >
                 {githubConnected ? (
@@ -561,10 +561,10 @@ export function MessageTimeline({
                 className={cn(
                   "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors",
                   hasRepo
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300/90"
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300/90"
                     : githubConnected
-                    ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-200 hover:bg-indigo-500/20"
-                    : "border-[#252e42] bg-[#121722] text-slate-500 hover:text-slate-300"
+                    ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/20"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-500 hover:text-slate-300"
                 )}
               >
                 {hasRepo ? (
@@ -578,7 +578,7 @@ export function MessageTimeline({
               <button
                 type="button"
                 onClick={onLaunchDemo}
-                className="flex items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-xs text-cyan-200 hover:bg-cyan-500/20 transition-colors"
+                className="flex items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-xs text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/20 transition-colors"
               >
                 <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
                 或先免 Key 体验沙箱
@@ -589,18 +589,18 @@ export function MessageTimeline({
               <button
                 type="button"
                 onClick={onOpenRepoPicker}
-                className="group flex items-center gap-2 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-4 py-1.5 text-xs text-indigo-200 hover:border-indigo-400/60 hover:bg-indigo-500/18 transition-all"
+                className="group flex items-center gap-2 rounded-full border border-indigo-500/35 bg-indigo-500/10 px-4 py-1.5 text-xs text-indigo-700 dark:text-indigo-200 hover:border-indigo-400/60 hover:bg-indigo-500/18 transition-all"
               >
                 <GitBranch className="h-3.5 w-3.5 text-indigo-400" />
                 <span>关联 GitHub 仓库，开启代码阅读与 PR 协作</span>
-                <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] text-indigo-300">
+                <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono text-[10px] text-indigo-600 dark:text-indigo-300">
                   /repo
                 </span>
               </button>
               <button
                 type="button"
                 onClick={onLaunchDemo}
-                className="flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1.5 text-xs text-cyan-200 hover:bg-cyan-500/18 transition-all"
+                className="flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1.5 text-xs text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/18 transition-all"
               >
                 <FlaskConical className="h-3.5 w-3.5 text-cyan-400" />
                 <span>打开 Demo 沙箱</span>
@@ -615,13 +615,13 @@ export function MessageTimeline({
                 key={item.title}
                 type="button"
                 onClick={() => onQuickPrompt(item.prompt)}
-                className="group rounded-xl border border-[#202739] bg-[#101520] p-3.5 hover:border-indigo-500/50 hover:bg-[#151c2c] transition-all"
+                className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 hover:border-indigo-500/50 hover:bg-[var(--bg-hover)] transition-all"
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-100 group-hover:text-indigo-200">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-200">
                   <TerminalSquare className="h-3.5 w-3.5 text-indigo-400" />
                   {item.title}
                 </div>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400">
+                <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-400">
                   {item.desc}
                 </p>
               </button>
@@ -647,13 +647,13 @@ export function MessageTimeline({
             const attached = msg.metadata?.attachedContext || [];
             return (
               <div key={msg.id} className="flex justify-end">
-                <div className="max-w-[85%] rounded-2xl rounded-tr-sm border border-indigo-500/30 bg-indigo-600/18 px-4 py-3 text-slate-100">
+                <div className="max-w-[85%] rounded-2xl rounded-tr-sm border border-indigo-500/30 bg-indigo-600/18 px-4 py-3 text-slate-900 dark:text-slate-100">
                   {attached.length > 0 && (
                     <div className="mb-2 flex flex-wrap gap-1.5">
                       {attached.map((ctx, i) => (
                         <span
                           key={i}
-                          className="inline-flex items-center gap-1 rounded-md border border-indigo-400/30 bg-indigo-500/20 px-2 py-0.5 font-mono text-[10.5px] text-indigo-200"
+                          className="inline-flex items-center gap-1 rounded-md border border-indigo-400/30 bg-indigo-500/20 px-2 py-0.5 font-mono text-[10.5px] text-indigo-700 dark:text-indigo-200"
                         >
                           {ctx.type === "file" ? "@" : "#"}
                           {ctx.label}
@@ -665,7 +665,7 @@ export function MessageTimeline({
                     <div className="whitespace-pre-wrap text-[13.5px] leading-relaxed">
                       {msg.content}
                     </div>
-                    <User className="mt-0.5 h-4 w-4 shrink-0 text-indigo-300" />
+                    <User className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
                   </div>
                 </div>
               </div>
@@ -678,13 +678,13 @@ export function MessageTimeline({
 
           return (
             <div key={msg.id} className="flex items-start gap-3">
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/15 text-indigo-300">
+              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-500/30 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
                 <Atom className="h-4 w-4" />
               </div>
 
               <div className="min-w-0 flex-1">
                 {msg.metadata?.trace?.compacted && (
-                  <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-medium text-emerald-300">
+                  <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-300">
                     <Sparkles className="h-3 w-3" />
                     <span>
                       上下文已压缩（合并 {msg.metadata.trace.compactedMessageCount || 0} 条早期消息 · 节省约{" "}
@@ -710,7 +710,7 @@ export function MessageTimeline({
                   !msg.content &&
                   msg.reasoning &&
                   !(msg.toolCalls?.length) && (
-                    <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+                    <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
                       <span>
                         {msg.metadata?.finishReason === "length"
                           ? `本次回复因达到 Max Tokens 上限（${msg.metadata.maxTokensConfigured || "默认上限"}），思考过程耗尽了输出额度，正式正文未能生成。`
@@ -719,7 +719,7 @@ export function MessageTimeline({
                       <button
                         type="button"
                         onClick={onOpenModels}
-                        className="shrink-0 rounded-md border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/30"
+                        className="shrink-0 rounded-md border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-medium text-amber-900 dark:text-amber-100 hover:bg-amber-500/30"
                       >
                         调大 Max Tokens
                       </button>
@@ -729,7 +729,7 @@ export function MessageTimeline({
                 {!isStreaming &&
                   msg.content &&
                   msg.metadata?.finishReason === "length" && (
-                    <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-1.5 text-[11px] text-amber-200/90">
+                    <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-1.5 text-[11px] text-amber-800 dark:text-amber-200/90">
                       <span>
                         输出已达到 Max Tokens 上限，内容可能被截断。
                       </span>
@@ -769,18 +769,18 @@ export function MessageTimeline({
                             pending={pendingMap.get(tc.id)}
                           />
                           {publishedApp?.ok && (
-                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/12 via-[#101827] to-indigo-500/10 p-3.5 shadow-md">
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/12 via-[var(--bg-surface)] to-indigo-500/10 p-3.5 shadow-md">
                               <div className="flex min-w-0 items-center gap-3">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-300">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                                   <MonitorPlay className="h-4.5 w-4.5" />
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <span className="truncate text-xs font-semibold text-white">
+                                    <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                                       {publishedApp.title || "已生成可视化 Web 应用"}
                                     </span>
                                     {publishedApp.version && (
-                                      <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                                      <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] text-emerald-700 dark:text-emerald-300">
                                         v{publishedApp.version}
                                       </span>
                                     )}
@@ -791,7 +791,7 @@ export function MessageTimeline({
                                         {publishedApp.files.map((fp) => (
                                           <span
                                             key={fp}
-                                            className="rounded border border-[#243047] bg-[#0b101a] px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
+                                            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:text-slate-300"
                                           >
                                             {fp}
                                           </span>
@@ -816,7 +816,7 @@ export function MessageTimeline({
                                   onClick={() =>
                                     onOpenAppPreview(publishedApp.artifactId, true)
                                   }
-                                  className="flex items-center gap-1 rounded-lg border border-[#2a3650] bg-[#141c2d] px-2.5 py-1.5 text-xs text-slate-200 hover:bg-[#1c263d] transition-colors"
+                                  className="flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 hover:bg-[var(--bg-hover)] transition-colors"
                                 >
                                   <Maximize2 className="h-3.5 w-3.5" />
                                   全屏
@@ -828,7 +828,7 @@ export function MessageTimeline({
                                     <button
                                       type="button"
                                       onClick={onOpenGallery}
-                                      className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                                      className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 transition-colors"
                                     >
                                       <CheckCircle2 className="h-3.5 w-3.5" />
                                       已发布
@@ -876,13 +876,13 @@ export function MessageTimeline({
                   )}
 
                 {msg.status === "error" && msg.metadata?.error && (
-                  <div className="mt-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                  <div className="mt-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
                     {msg.metadata.error}
                   </div>
                 )}
 
                 {isStreaming && isLast && !msg.content && !msg.reasoning && !(msg.toolCalls?.length) && (
-                  <div className="flex items-center gap-2 py-1 text-xs text-slate-400">
+                  <div className="flex items-center gap-2 py-1 text-xs text-slate-600 dark:text-slate-400">
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" />
                     <span>My Atoms 正在响应...</span>
                   </div>
@@ -927,7 +927,7 @@ export function MessageTimeline({
         <button
           type="button"
           onClick={() => scrollToBottom(true)}
-          className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-indigo-500/40 bg-[#131929]/95 px-3.5 py-1.5 text-xs font-medium text-indigo-200 shadow-lg backdrop-blur-sm hover:border-indigo-400 hover:bg-[#1a2338] transition-all"
+          className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-indigo-500/40 bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-200 shadow-lg backdrop-blur-sm hover:border-indigo-400 hover:bg-[var(--bg-hover)] transition-all"
         >
           <ArrowDown className="h-3.5 w-3.5 text-indigo-400" />
           <span>{isStreaming ? "跟随最新输出" : "回到底部"}</span>

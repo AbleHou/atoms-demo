@@ -358,7 +358,7 @@ export function WorkspaceInspector({
             type="button"
             onClick={() => toggleDir(node.path)}
             style={{ paddingLeft: `${depth * 12 + 8}px` }}
-            className="flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-xs text-slate-300 hover:bg-[#171e2d]"
+            className="flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-xs text-slate-700 dark:text-slate-300 hover:bg-[var(--bg-hover)]"
           >
             {expanded ? (
               <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
@@ -390,8 +390,8 @@ export function WorkspaceInspector({
         className={cn(
           "flex w-full items-center justify-between gap-1.5 rounded px-2 py-1 text-left text-xs transition-colors",
           isSelected
-            ? "bg-indigo-500/18 text-white"
-            : "text-slate-300 hover:bg-[#171e2d]"
+            ? "bg-indigo-500/18 text-slate-900 dark:text-white"
+            : "text-slate-700 dark:text-slate-300 hover:bg-[var(--bg-hover)]"
         )}
       >
         <span className="flex min-w-0 items-center gap-1.5">
@@ -403,10 +403,10 @@ export function WorkspaceInspector({
             className={cn(
               "shrink-0 rounded px-1 font-mono text-[9.5px] font-bold uppercase",
               stagedAction === "create"
-                ? "bg-emerald-500/20 text-emerald-300"
+                ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
                 : stagedAction === "delete"
-                ? "bg-rose-500/20 text-rose-300"
-                : "bg-amber-500/20 text-amber-300"
+                ? "bg-rose-500/20 text-rose-700 dark:text-rose-300"
+                : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
             )}
           >
             {stagedAction === "create"
@@ -421,9 +421,9 @@ export function WorkspaceInspector({
   }
 
   return (
-    <aside className="flex h-full w-[460px] shrink-0 flex-col border-l border-[#1d2332] bg-[#0c0f16]">
+    <aside className="flex h-full w-[460px] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-panel)]">
       {/* Tab Bar */}
-      <div className="flex items-center justify-between border-b border-[#1b2230] px-2 pt-2">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-2 pt-2">
         <div className="flex items-center gap-0.5 overflow-x-auto">
           <button
             type="button"
@@ -431,8 +431,8 @@ export function WorkspaceInspector({
             className={cn(
               "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "files"
-                ? "border-indigo-500 text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-indigo-500 text-slate-900 dark:text-white"
+                : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             )}
           >
             <FileCode2 className="h-3.5 w-3.5" />
@@ -444,14 +444,14 @@ export function WorkspaceInspector({
             className={cn(
               "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "changes"
-                ? "border-indigo-500 text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-indigo-500 text-slate-900 dark:text-white"
+                : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             )}
           >
             <FileDiff className="h-3.5 w-3.5" />
             Changes
             {stagedChanges.length > 0 && (
-              <span className="rounded-full bg-indigo-500/25 px-1.5 py-0.2 font-mono text-[10px] text-indigo-300">
+              <span className="rounded-full bg-indigo-500/25 px-1.5 py-0.2 font-mono text-[10px] text-indigo-600 dark:text-indigo-300">
                 {stagedChanges.length}
               </span>
             )}
@@ -462,8 +462,8 @@ export function WorkspaceInspector({
             className={cn(
               "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "issues"
-                ? "border-indigo-500 text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-indigo-500 text-slate-900 dark:text-white"
+                : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             )}
           >
             <GitPullRequest className="h-3.5 w-3.5" />
@@ -475,8 +475,8 @@ export function WorkspaceInspector({
             className={cn(
               "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "trace"
-                ? "border-indigo-500 text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-indigo-500 text-slate-900 dark:text-white"
+                : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             )}
           >
             <Activity
@@ -496,8 +496,8 @@ export function WorkspaceInspector({
             className={cn(
               "flex shrink-0 items-center gap-1 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
               activeTab === "preview"
-                ? "border-emerald-500 text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-emerald-500 text-slate-900 dark:text-white"
+                : "border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
             )}
           >
             <MonitorPlay
@@ -508,7 +508,7 @@ export function WorkspaceInspector({
             />
             <span>Preview</span>
             {appArtifacts.length > 0 && (
-              <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9.5px] text-emerald-300">
+              <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 font-mono text-[9.5px] text-emerald-700 dark:text-emerald-300">
                 v{appArtifacts[appArtifacts.length - 1].version}
               </span>
             )}
@@ -522,7 +522,7 @@ export function WorkspaceInspector({
               activeTab === "issues" ? loadIssues() : loadTree()
             }
             title="刷新远程数据"
-            className="mb-1 rounded p-1.5 text-slate-400 hover:bg-[#171e2d] hover:text-slate-100"
+            className="mb-1 rounded p-1.5 text-slate-600 dark:text-slate-400 hover:bg-[var(--bg-hover)] hover:text-slate-900 dark:hover:text-slate-100"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -553,13 +553,13 @@ export function WorkspaceInspector({
         />
       ) : !effectiveConnected ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#242d40] bg-[#121723] text-indigo-400">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-indigo-400">
             <GitBranch className="h-6 w-6" />
           </div>
-          <h3 className="mt-3 text-sm font-semibold text-slate-100">
+          <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
             连接 GitHub 开启远程工作区
           </h3>
-          <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-400">
+          <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             配置 GitHub PAT 后，即可在纯远程 API 模式下浏览仓库文件、分析 Issues/PRs 并通过虚拟暂存层审查 Diff。
           </p>
           <button
@@ -572,13 +572,13 @@ export function WorkspaceInspector({
         </div>
       ) : !owner || !repo ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#242d40] bg-[#121723] text-cyan-400">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-cyan-400">
             <GitBranch className="h-6 w-6" />
           </div>
-          <h3 className="mt-3 text-sm font-semibold text-slate-100">
+          <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
             当前会话尚未绑定仓库
           </h3>
-          <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-400">
+          <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             选择一个 GitHub 仓库与基线分支，My Atoms Agent 即可直接阅读代码并协助开发。
           </p>
           <button
@@ -592,7 +592,7 @@ export function WorkspaceInspector({
       ) : activeTab === "files" ? (
         /* FILES TAB */
         <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="border-b border-[#1b2230] p-2.5">
+          <div className="border-b border-[var(--border-subtle)] p-2.5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
               <input
@@ -600,7 +600,7 @@ export function WorkspaceInspector({
                 value={fileSearch}
                 onChange={(e) => setFileSearch(e.target.value)}
                 placeholder="快速过滤文件路径..."
-                className="w-full rounded-md border border-[#21293b] bg-[#121722] py-1.5 pl-8 pr-2.5 text-xs text-slate-200 placeholder:text-slate-500 outline-none focus:border-indigo-500"
+                className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 pl-8 pr-2.5 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-500 outline-none focus:border-indigo-500"
               />
             </div>
           </div>
@@ -608,16 +608,16 @@ export function WorkspaceInspector({
           <div
             className={cn(
               "overflow-y-auto p-1.5",
-              selectedFilePath ? "h-[42%] border-b border-[#1d2434]" : "flex-1"
+              selectedFilePath ? "h-[42%] border-b border-[var(--border-subtle)]" : "flex-1"
             )}
           >
             {loadingTree ? (
-              <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-400">
+              <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-600 dark:text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
                 拉取远程仓库树...
               </div>
             ) : treeError ? (
-              <div className="m-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+              <div className="m-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
                 {treeError}
               </div>
             ) : (
@@ -626,14 +626,14 @@ export function WorkspaceInspector({
           </div>
 
           {selectedFilePath && (
-            <div className="flex flex-1 flex-col overflow-hidden bg-[#090c12]">
-              <div className="flex items-center justify-between gap-2 border-b border-[#1b2230] bg-[#101520] px-3 py-2">
+            <div className="flex flex-1 flex-col overflow-hidden bg-[var(--bg-canvas)]">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate font-mono text-[11px] text-slate-200">
+                  <span className="truncate font-mono text-[11px] text-slate-800 dark:text-slate-200">
                     {selectedFilePath}
                   </span>
                   {fileIsStaged && (
-                    <span className="shrink-0 rounded bg-violet-500/20 px-1.5 py-0.5 text-[9.5px] text-violet-300">
+                    <span className="shrink-0 rounded bg-violet-500/20 px-1.5 py-0.5 text-[9.5px] text-violet-700 dark:text-violet-300">
                       已暂存版本
                     </span>
                   )}
@@ -650,15 +650,15 @@ export function WorkspaceInspector({
                       }
                     )
                   }
-                  className="flex shrink-0 items-center gap-1 rounded bg-indigo-600/20 px-2 py-1 text-[10.5px] font-medium text-indigo-300 hover:bg-indigo-600/30"
+                  className="flex shrink-0 items-center gap-1 rounded bg-indigo-600/20 px-2 py-1 text-[10.5px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600/30"
                 >
                   <Send className="h-2.5 w-2.5" />
                   引用到对话
                 </button>
               </div>
-              <div className="flex-1 overflow-auto p-3 font-mono text-[11.5px] leading-5 text-slate-300">
+              <div className="flex-1 overflow-auto p-3 font-mono text-[11.5px] leading-5 text-slate-700 dark:text-slate-300">
                 {loadingFile ? (
-                  <div className="flex items-center gap-2 text-slate-400">
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     加载文件内容...
                   </div>
@@ -676,7 +676,7 @@ export function WorkspaceInspector({
             {stagedChanges.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <FileDiff className="h-8 w-8 text-slate-600" />
-                <p className="mt-2.5 text-xs font-medium text-slate-300">
+                <p className="mt-2.5 text-xs font-medium text-slate-700 dark:text-slate-300">
                   虚拟暂存区暂无待提交改动
                 </p>
                 <p className="mt-1 max-w-[260px] text-[11px] leading-relaxed text-slate-500">
@@ -687,7 +687,7 @@ export function WorkspaceInspector({
               stagedChanges.map((change) => (
                 <div
                   key={change.id}
-                  className="rounded-xl border border-[#232b3e] bg-[#111622] p-3 space-y-2.5"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -696,20 +696,20 @@ export function WorkspaceInspector({
                           className={cn(
                             "rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase",
                             change.action === "create"
-                              ? "bg-emerald-500/20 text-emerald-300"
+                              ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
                               : change.action === "delete"
-                              ? "bg-rose-500/20 text-rose-300"
-                              : "bg-amber-500/20 text-amber-300"
+                              ? "bg-rose-500/20 text-rose-700 dark:text-rose-300"
+                              : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
                           )}
                         >
                           {change.action}
                         </span>
-                        <span className="truncate font-mono text-xs text-slate-100">
+                        <span className="truncate font-mono text-xs text-slate-900 dark:text-slate-100">
                           {change.path}
                         </span>
                       </div>
                       {change.summary && (
-                        <p className="mt-1 text-[11px] text-slate-400">
+                        <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
                           {change.summary}
                         </p>
                       )}
@@ -739,8 +739,8 @@ export function WorkspaceInspector({
               className={cn(
                 "mx-3 mb-2 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs",
                 commitFeedback.type === "success"
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                  : "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
               )}
             >
               <span className="flex items-center gap-1.5">
@@ -768,9 +768,9 @@ export function WorkspaceInspector({
           {stagedChanges.length > 0 && (
             <form
               onSubmit={handleManualCommit}
-              className="border-t border-[#1d2434] bg-[#0e131e] p-3 space-y-2"
+              className="border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] p-3 space-y-2"
             >
-              <div className="text-[11px] font-semibold text-slate-300">
+              <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 手动原子提交 ({stagedChanges.length} 个文件)
               </div>
               <input
@@ -779,7 +779,7 @@ export function WorkspaceInspector({
                 value={branchName}
                 onChange={(e) => setBranchName(e.target.value)}
                 placeholder="目标分支名，如 feat/my-atoms-fix"
-                className="w-full rounded-md border border-[#263044] bg-[#0a0e16] px-2.5 py-1.5 font-mono text-xs text-slate-100 outline-none focus:border-indigo-500"
+                className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
               />
               <input
                 type="text"
@@ -787,10 +787,10 @@ export function WorkspaceInspector({
                 value={commitMessage}
                 onChange={(e) => setCommitMessage(e.target.value)}
                 placeholder="Commit message..."
-                className="w-full rounded-md border border-[#263044] bg-[#0a0e16] px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-indigo-500"
+                className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
               />
               <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={createPr}
@@ -818,15 +818,15 @@ export function WorkspaceInspector({
       ) : (
         /* ISSUES & PRS TAB */
         <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex items-center gap-1.5 border-b border-[#1b2230] p-2.5">
+          <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)] p-2.5">
             <button
               type="button"
               onClick={() => setIssueKind("issues")}
               className={cn(
                 "flex-1 rounded-md py-1.5 text-xs font-medium transition-colors",
                 issueKind === "issues"
-                  ? "bg-indigo-600/25 text-indigo-200 border border-indigo-500/40"
-                  : "bg-[#121722] text-slate-400 hover:text-slate-200 border border-[#1f2738]"
+                  ? "bg-indigo-600/25 text-indigo-700 dark:text-indigo-200 border border-indigo-500/40"
+                  : "bg-[var(--bg-surface)] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-[var(--border-subtle)]"
               )}
             >
               Open Issues
@@ -837,8 +837,8 @@ export function WorkspaceInspector({
               className={cn(
                 "flex-1 rounded-md py-1.5 text-xs font-medium transition-colors",
                 issueKind === "pulls"
-                  ? "bg-indigo-600/25 text-indigo-200 border border-indigo-500/40"
-                  : "bg-[#121722] text-slate-400 hover:text-slate-200 border border-[#1f2738]"
+                  ? "bg-indigo-600/25 text-indigo-700 dark:text-indigo-200 border border-indigo-500/40"
+                  : "bg-[var(--bg-surface)] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-[var(--border-subtle)]"
               )}
             >
               Pull Requests
@@ -847,12 +847,12 @@ export function WorkspaceInspector({
 
           <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
             {loadingIssues ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-400">
+              <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-600 dark:text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
                 拉取 {issueKind === "pulls" ? "PRs" : "Issues"}...
               </div>
             ) : issuesError ? (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
                 {issuesError}
               </div>
             ) : issues.length === 0 ? (
@@ -863,14 +863,14 @@ export function WorkspaceInspector({
               issues.map((item) => (
                 <div
                   key={item.number}
-                  className="rounded-xl border border-[#20283a] bg-[#111622] p-3 hover:border-[#2e3a54] transition-colors"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 hover:border-[var(--border-strong)] transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <a
                       href={item.htmlUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs font-medium text-slate-100 hover:text-indigo-300 leading-snug"
+                      className="text-xs font-medium text-slate-900 dark:text-slate-100 hover:text-indigo-300 leading-snug"
                     >
                       <span className="mr-1.5 font-mono text-indigo-400">
                         #{item.number}
@@ -884,7 +884,7 @@ export function WorkspaceInspector({
                       {item.labels.slice(0, 4).map((l) => (
                         <span
                           key={l.name}
-                          className="rounded-full bg-[#1a2233] px-2 py-0.5 text-[10px] text-slate-300 border border-[#2a344d]"
+                          className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] text-slate-700 dark:text-slate-300 border border-[var(--border-strong)]"
                         >
                           {l.name}
                         </span>
@@ -908,7 +908,7 @@ export function WorkspaceInspector({
                           }
                         )
                       }
-                      className="flex items-center gap-1 rounded-md bg-indigo-600/20 px-2 py-1 text-[11px] font-medium text-indigo-300 hover:bg-indigo-600/35"
+                      className="flex items-center gap-1 rounded-md bg-indigo-600/20 px-2 py-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-600/35"
                     >
                       <Send className="h-3 w-3" />
                       交给 Agent 处理

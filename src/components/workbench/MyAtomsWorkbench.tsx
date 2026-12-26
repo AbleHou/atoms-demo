@@ -848,7 +848,7 @@ export function MyAtomsWorkbench() {
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#090b10]">
+    <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-canvas)]">
       {/* Left Sidebar */}
       <SessionSidebar
         activeNav={activeNav}
@@ -879,9 +879,9 @@ export function MyAtomsWorkbench() {
       ) : (
         <>
           {/* Center Main Agent Stage */}
-          <main className="flex min-w-0 flex-1 flex-col bg-[#090b10]">
+          <main className="flex min-w-0 flex-1 flex-col bg-[var(--bg-canvas)]">
         {/* Top Context Bar */}
-        <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-[#1b2230] bg-[#0c0f17] px-4">
+        <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             {/* GitHub Repo Binding Pill */}
             <button
@@ -894,8 +894,8 @@ export function MyAtomsWorkbench() {
               className={cn(
                 "flex max-w-[260px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
                 activeSession?.repoOwner && activeSession?.repoName
-                  ? "border-indigo-500/35 bg-indigo-500/10 text-indigo-200 hover:bg-indigo-500/18"
-                  : "border-[#232b3e] bg-[#121722] text-slate-300 hover:border-indigo-500/40"
+                  ? "border-indigo-500/35 bg-indigo-500/10 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/18"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-700 dark:text-slate-300 hover:border-indigo-500/40"
               )}
             >
               <GitBranch className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
@@ -915,7 +915,7 @@ export function MyAtomsWorkbench() {
 
             {/* Mode Switcher: Ask vs Agent */}
             {activeSession && (
-              <div className="flex items-center rounded-lg border border-[#222a3c] bg-[#111622] p-0.5 text-[11px]">
+              <div className="flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() =>
@@ -924,8 +924,8 @@ export function MyAtomsWorkbench() {
                   className={cn(
                     "rounded-md px-2.5 py-1 font-medium transition-colors",
                     activeSession.mode === "ask"
-                      ? "bg-[#1e273a] text-white"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-[var(--bg-elevated)] text-slate-900 dark:text-white"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                   )}
                 >
                   Ask 只读
@@ -939,7 +939,7 @@ export function MyAtomsWorkbench() {
                     "rounded-md px-2.5 py-1 font-medium transition-colors",
                     activeSession.mode === "agent"
                       ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-slate-200"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                   )}
                 >
                   Agent 协作
@@ -960,8 +960,8 @@ export function MyAtomsWorkbench() {
                 className={cn(
                   "hidden xl:flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors",
                   activeSession.autoApproveWrites
-                    ? "border-amber-500/40 bg-amber-500/12 text-amber-200"
-                    : "border-[#222a3c] bg-[#111622] text-slate-400 hover:text-slate-200"
+                    ? "border-amber-500/40 bg-amber-500/12 text-amber-800 dark:text-amber-200"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 )}
               >
                 {activeSession.autoApproveWrites ? (
@@ -982,7 +982,7 @@ export function MyAtomsWorkbench() {
           <div className="flex shrink-0 items-center gap-2">
             {/* Session Model Selector */}
             {activeSession && (activeSession.isDemo || models.length > 0) ? (
-              <div className="flex items-center gap-1.5 rounded-lg border border-[#222a3c] bg-[#111622] px-2.5 py-1">
+              <div className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1">
                 <Cpu className="h-3.5 w-3.5 text-indigo-400" />
                 <select
                   value={
@@ -995,15 +995,15 @@ export function MyAtomsWorkbench() {
                       modelConfigId: e.target.value || null,
                     })
                   }
-                  className="max-w-[185px] bg-transparent text-xs text-slate-200 outline-none"
+                  className="max-w-[185px] bg-transparent text-xs text-slate-800 dark:text-slate-200 outline-none"
                 >
                   {activeSession.isDemo && (
-                    <option value="" className="bg-[#0e121b]">
+                    <option value="" className="bg-[var(--bg-panel)]">
                       Demo 沙箱引擎 (免 Key)
                     </option>
                   )}
                   {models.map((m) => (
-                    <option key={m.id} value={m.id} className="bg-[#0e121b]">
+                    <option key={m.id} value={m.id} className="bg-[var(--bg-panel)]">
                       {m.name}
                     </option>
                   ))}
@@ -1013,7 +1013,7 @@ export function MyAtomsWorkbench() {
               <button
                 type="button"
                 onClick={() => setModelsModalOpen(true)}
-                className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-200 hover:bg-amber-500/20"
+                className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-200 hover:bg-amber-500/20"
               >
                 配置模型
               </button>
@@ -1023,7 +1023,7 @@ export function MyAtomsWorkbench() {
               type="button"
               onClick={() => setInspectorOpen((v) => !v)}
               title={inspectorOpen ? "隐藏右侧检查器" : "展开右侧检查器"}
-              className="rounded-lg border border-[#222a3c] bg-[#111622] p-1.5 text-slate-400 hover:text-white transition-colors"
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
             >
               {inspectorOpen ? (
                 <PanelRightClose className="h-4 w-4" />
@@ -1064,7 +1064,7 @@ export function MyAtomsWorkbench() {
 
         {/* Command Notice Toast */}
         {commandNotice && (
-          <div className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-2 rounded-lg border border-indigo-500/35 bg-indigo-500/12 px-3.5 py-2 text-xs text-indigo-200">
+          <div className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-2 rounded-lg border border-indigo-500/35 bg-indigo-500/12 px-3.5 py-2 text-xs text-indigo-700 dark:text-indigo-200">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
               {commandNotice}
@@ -1081,16 +1081,16 @@ export function MyAtomsWorkbench() {
 
         {/* Slash Help Cheatsheet Card */}
         {showSlashHelp && (
-          <div className="mx-auto mb-2 w-full max-w-3xl rounded-xl border border-[#273147] bg-[#101522] p-3.5 shadow-xl">
+          <div className="mx-auto mb-2 w-full max-w-3xl rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 shadow-xl">
             <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-100">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
                 <Slash className="h-3.5 w-3.5 text-indigo-400" />
                 可用斜杠指令
               </div>
               <button
                 type="button"
                 onClick={() => setShowSlashHelp(false)}
-                className="rounded p-0.5 text-slate-400 hover:bg-[#1c2436] hover:text-slate-100"
+                className="rounded p-0.5 text-slate-600 dark:text-slate-400 hover:bg-[var(--bg-hover)] hover:text-slate-900 dark:hover:text-slate-100"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1106,13 +1106,13 @@ export function MyAtomsWorkbench() {
                       cmd.acceptsArgs ? "complete" : "run"
                     )
                   }
-                  className="flex items-start justify-between gap-2 rounded-lg border border-[#1e2638] bg-[#0c101a] px-2.5 py-2 text-left hover:border-indigo-500/45 hover:bg-[#141b2b] transition-colors"
+                  className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-2 text-left hover:border-indigo-500/45 hover:bg-[var(--bg-hover)] transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="font-mono text-[11.5px] font-semibold text-indigo-300">
+                    <div className="font-mono text-[11.5px] font-semibold text-indigo-600 dark:text-indigo-300">
                       {cmd.usage}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-slate-400">
+                    <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
                       {cmd.description}
                     </div>
                   </div>
@@ -1124,7 +1124,7 @@ export function MyAtomsWorkbench() {
 
         {/* Error Banner */}
         {streamError && (
-          <div className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/12 px-3.5 py-2 text-xs text-rose-200">
+          <div className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/12 px-3.5 py-2 text-xs text-rose-800 dark:text-rose-200">
             <span className="break-all">{streamError}</span>
             <button
               type="button"
@@ -1137,13 +1137,13 @@ export function MyAtomsWorkbench() {
         )}
 
         {/* Composer Dock */}
-        <div className="border-t border-[#1b2230] bg-[#0b0e16] px-5 py-3.5">
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-3.5">
           <div className="relative mx-auto max-w-3xl">
             {/* Slash Command Autocomplete Popover */}
             {slashSuggestions.length > 0 && !isStreaming && (
-              <div className="absolute bottom-full left-0 right-0 z-30 mb-2 overflow-hidden rounded-xl border border-[#2a344b] bg-[#101522] shadow-2xl">
-                <div className="flex items-center justify-between border-b border-[#1d2536] bg-[#0c101a] px-3 py-1.5 text-[10.5px] text-slate-400">
-                  <span className="font-medium text-slate-300">斜杠指令</span>
+              <div className="absolute bottom-full left-0 right-0 z-30 mb-2 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-1.5 text-[10.5px] text-slate-600 dark:text-slate-400">
+                  <span className="font-medium text-slate-700 dark:text-slate-300">斜杠指令</span>
                   <span className="font-mono text-[10px] text-slate-500">
                     ↑↓ 选择 · Enter 执行 · Tab 补全 · Esc 关闭
                   </span>
@@ -1166,19 +1166,19 @@ export function MyAtomsWorkbench() {
                         className={cn(
                           "flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors",
                           active
-                            ? "bg-indigo-600/22 text-white"
-                            : "text-slate-300 hover:bg-[#171f30]"
+                            ? "bg-indigo-600/18 text-indigo-900 dark:text-white"
+                            : "text-slate-700 dark:text-slate-300 hover:bg-[var(--bg-hover)]"
                         )}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="shrink-0 rounded bg-[#182032] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-300 border border-indigo-500/25">
+                          <span className="shrink-0 rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
                             {cmd.usage}
                           </span>
-                          <span className="truncate text-xs text-slate-300">
+                          <span className="truncate text-xs text-slate-700 dark:text-slate-300">
                             {cmd.description}
                           </span>
                         </div>
-                        <span className="shrink-0 rounded bg-[#141a28] px-1.5 py-0.5 text-[10px] text-slate-500 uppercase">
+                        <span className="shrink-0 rounded bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-slate-500 uppercase">
                           {cmd.category}
                         </span>
                       </button>
@@ -1193,7 +1193,7 @@ export function MyAtomsWorkbench() {
                 {attachedContext.map((ctx, i) => (
                   <span
                     key={`${ctx.type}-${ctx.ref}-${i}`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/35 bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] text-indigo-200"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/35 bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] text-indigo-700 dark:text-indigo-200"
                   >
                     {ctx.type === "file" ? "@" : "#"}
                     {ctx.label}
@@ -1204,7 +1204,7 @@ export function MyAtomsWorkbench() {
                           prev.filter((_, idx) => idx !== i)
                         )
                       }
-                      className="hover:text-white"
+                      className="hover:text-slate-900 dark:hover:text-white"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -1213,7 +1213,7 @@ export function MyAtomsWorkbench() {
               </div>
             )}
 
-            <div className="relative flex items-end gap-2 rounded-2xl border border-[#242d40] bg-[#111622] px-3 py-2.5 focus-within:border-indigo-500/70 transition-colors">
+            <div className="relative flex items-end gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 focus-within:border-indigo-500/70 transition-colors">
               <button
                 type="button"
                 title="查看或输入斜杠指令 (/)"
@@ -1228,8 +1228,8 @@ export function MyAtomsWorkbench() {
                 className={cn(
                   "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-xs transition-colors",
                   input.startsWith("/")
-                    ? "border-indigo-500/50 bg-indigo-500/20 text-indigo-300"
-                    : "border-[#252e42] bg-[#161c2b] text-slate-400 hover:border-indigo-500/40 hover:text-indigo-300"
+                    ? "border-indigo-500/50 bg-indigo-500/20 text-indigo-600 dark:text-indigo-300"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-slate-600 dark:text-slate-400 hover:border-indigo-500/40 hover:text-indigo-300"
                 )}
               >
                 <Slash className="h-3.5 w-3.5" />
@@ -1301,7 +1301,7 @@ export function MyAtomsWorkbench() {
                     ? `给 My Atoms 下达指令（已绑定 ${activeSession.repoOwner}/${activeSession.repoName}）... 输入 / 使用快捷指令`
                     : "给 My Atoms 发送指令，或输入 / 使用斜杠指令（如 /clear /repo /help）..."
                 }
-                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent text-xs leading-relaxed text-slate-100 placeholder:text-slate-500 outline-none"
+                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent text-xs leading-relaxed text-slate-900 dark:text-slate-100 placeholder:text-slate-500 outline-none"
               />
 
               {isStreaming ? (

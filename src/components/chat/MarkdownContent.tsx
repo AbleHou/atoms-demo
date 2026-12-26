@@ -26,22 +26,22 @@ function CodeBlock({
 
   if (!className && !codeText.includes("\n")) {
     return (
-      <code className="rounded bg-[#1a2130] px-1.5 py-0.5 font-mono text-[0.84em] text-indigo-200 border border-[#2a3347]">
+      <code className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[0.84em] text-indigo-700 dark:text-indigo-200 border border-[var(--border-strong)]">
         {children}
       </code>
     );
   }
 
   return (
-    <div className="my-2.5 overflow-hidden rounded-lg border border-[#242c3e] bg-[#0b0e15]">
-      <div className="flex items-center justify-between border-b border-[#1d2433] bg-[#111622] px-3 py-1.5 text-xs text-slate-400">
-        <span className="font-mono uppercase tracking-wide text-[11px] text-slate-400">
+    <div className="my-2.5 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)]">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400">
+        <span className="font-mono uppercase tracking-wide text-[11px] text-slate-600 dark:text-slate-400">
           {lang || "code"}
         </span>
         <button
           type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors"
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
         >
           {copied ? (
             <>
@@ -56,7 +56,7 @@ function CodeBlock({
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 text-[12.5px] leading-relaxed font-mono text-slate-200">
+      <pre className="overflow-x-auto p-3 text-[12.5px] leading-relaxed font-mono text-slate-800 dark:text-slate-200">
         <code>{codeText}</code>
       </pre>
     </div>
@@ -65,7 +65,7 @@ function CodeBlock({
 
 export function MarkdownContent({ content }: { content: string }) {
   return (
-    <div className="atoms-markdown text-[13.5px] text-slate-200 break-words">
+    <div className="atoms-markdown text-[13.5px] text-slate-800 dark:text-slate-200 break-words">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
