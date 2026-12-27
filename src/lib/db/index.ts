@@ -13,6 +13,7 @@ function initializeSqlite(): Database.Database {
   }
 
   const sqlite = new Database(DB_PATH);
+  sqlite.pragma("busy_timeout = 5000");
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
 
@@ -101,11 +102,48 @@ function initializeSqlite(): Database.Database {
       title TEXT NOT NULL,
       description TEXT NOT NULL DEFAULT '',
       files_json TEXT NOT NULL,
+      runtime_type TEXT NOT NULL DEFAULT 'backend-sandbox',
+      entry_command TEXT NOT NULL DEFAULT '',
       created_at INTEGER NOT NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_app_artifacts_session_version
       ON app_artifacts(session_id, version);
+
+    CREATE TABLE IF NOT EXISTS sandbox_instances (
+      session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+      runtime_mode TEXT NOT NULL DEFAULT 'local-process',
+      container_id TEXT,
+      container_name TEXT NOT NULL,
+      image TEXT NOT NULL DEFAULT 'node:22-alpine',
+      status TEXT NOT NULL DEFAULT 'stopped',
+      port INTEGER NOT NULL DEFAULT 4000,
+      entry_command TEXT NOT NULL DEFAULT '',
+      active_artifact_id TEXT,
+      active_version INTEGER,
+      recovery_count INTEGER NOT NULL DEFAULT 0,
+      last_error TEXT,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sandbox_runs (
+      id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+      action TEXT NOT NULL,
+      runtime_mode TEXT NOT NULL DEFAULT 'local-process',
+      container_id TEXT,
+      container_name TEXT,
+      command TEXT NOT NULL DEFAULT '',
+      exit_code INTEGER,
+      stdout TEXT NOT NULL DEFAULT '',
+      stderr TEXT NOT NULL DEFAULT '',
+      duration_ms INTEGER NOT NULL DEFAULT 0,
+      metadata_json TEXT NOT NULL DEFAULT '{}',
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sandbox_runs_session_created
+      ON sandbox_runs(session_id, created_at DESC);
 
     CREATE TABLE IF NOT EXISTS published_apps (
       id TEXT PRIMARY KEY,
@@ -122,31 +160,105 @@ function initializeSqlite(): Database.Database {
       ON published_apps(published_at DESC);
   `);
 
-  // Idempotent column migrations for existing local SQLite databases
-  const modelCols = sqlite
-    .prepare("PRAGMA table_info(model_configs)")
-    .all() as Array<{ name: string }>;
-  if (!modelCols.some((c) => c.name === "max_steps")) {
-    sqlite.exec(
-      "ALTER TABLE model_configs ADD COLUMN max_steps INTEGER NOT NULL DEFAULT 50;"
-    );
-  }
+  // Idempotent column migrations for existing local SQLite databases (race-safe across parallel workers)
+  const ensureColumn = (table: string, col: string, definition: string) => {
+    const cols = sqlite
+      .prepare(`PRAGMA table_info(${table})`)
+      .all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === col)) {
+      try {
+        sqlite.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${definition};`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!msg.includes("duplicate column name")) {
+          throw err;
+        }
+      }
+    }
+  };
 
-  const sessionCols = sqlite
-    .prepare("PRAGMA table_info(sessions)")
-    .all() as Array<{ name: string }>;
-  if (!sessionCols.some((c) => c.name === "is_demo")) {
-    sqlite.exec(
-      "ALTER TABLE sessions ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0;"
-    );
-  }
-  if (!sessionCols.some((c) => c.name === "plan_json")) {
-    sqlite.exec(
-      "ALTER TABLE sessions ADD COLUMN plan_json TEXT NOT NULL DEFAULT '[]';"
-    );
-  }
+  ensureColumn("model_configs", "max_steps", "INTEGER NOT NULL DEFAULT 50");
+  ensureColumn("sessions", "is_demo", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn("sessions", "plan_json", "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(
+    "app_artifacts",
+    "runtime_type",
+    "TEXT NOT NULL DEFAULT 'static-html'"
+  );
+  ensureColumn("app_artifacts", "entry_command", "TEXT NOT NULL DEFAULT ''");
+
+  // Startup fault recovery: mark any orphaned streaming turns left by an abrupt server restart
+  sqlite
+    .prepare(
+      `UPDATE messages
+       SET status = 'aborted',
+           metadata_json = json_set(COALESCE(NULLIF(metadata_json, ''), '{}'), '$.error', '服务重启导致上轮生成中断，可直接发送「继续」推进任务')
+       WHERE status = 'streaming'`
+    )
+    .run();
+
+  // Optional zero-config default model seeding from server environment variables (.env)
+  seedDefaultModelFromEnv(sqlite);
 
   return sqlite;
+}
+
+function seedDefaultModelFromEnv(sqlite: Database.Database) {
+  const baseUrl = process.env.DEFAULT_MODEL_BASE_URL?.trim().replace(/\/+$/, "");
+  const apiKey = process.env.DEFAULT_MODEL_API_KEY?.trim();
+  const model = process.env.DEFAULT_MODEL_NAME?.trim();
+  if (!baseUrl || !apiKey || !model) return;
+
+  const id = "env-default";
+  const name =
+    process.env.DEFAULT_MODEL_LABEL?.trim() || `${model} (已预置测试模型)`;
+  const preset = process.env.DEFAULT_MODEL_PRESET?.trim() || "custom";
+  const maxSteps = Math.min(
+    100,
+    Math.max(1, Number(process.env.DEFAULT_MODEL_MAX_STEPS) || 50)
+  );
+  const maxTokens = Math.max(0, Number(process.env.DEFAULT_MODEL_MAX_TOKENS) || 0);
+  const now = Date.now();
+
+  const existingDefault = sqlite
+    .prepare("SELECT id FROM model_configs WHERE is_default = 1 AND id != ?")
+    .get(id) as { id: string } | undefined;
+
+  const isDefault = existingDefault ? 0 : 1;
+
+  const existingEnvRow = sqlite
+    .prepare("SELECT id FROM model_configs WHERE id = ?")
+    .get(id) as { id: string } | undefined;
+
+  if (existingEnvRow) {
+    sqlite
+      .prepare(
+        `UPDATE model_configs
+         SET name = ?, provider_preset = ?, base_url = ?, api_key = ?, model = ?, max_tokens = ?, max_steps = ?, updated_at = ?
+         WHERE id = ?`
+      )
+      .run(name, preset, baseUrl, apiKey, model, maxTokens, maxSteps, now, id);
+  } else {
+    sqlite
+      .prepare(
+        `INSERT INTO model_configs
+         (id, name, provider_preset, base_url, api_key, model, temperature, max_tokens, max_steps, system_prompt, is_default, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0.3, ?, ?, '', ?, ?, ?)`
+      )
+      .run(
+        id,
+        name,
+        preset,
+        baseUrl,
+        apiKey,
+        model,
+        maxTokens,
+        maxSteps,
+        isDefault,
+        now,
+        now
+      );
+  }
 }
 
 const globalForDb = globalThis as unknown as {

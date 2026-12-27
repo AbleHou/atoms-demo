@@ -116,6 +116,12 @@ export async function executeToolAndPersist(params: {
   let stagedChanged = false;
   let planUpdated: import("@/lib/types").SessionPlanStep[] | undefined;
   let artifactCreated: import("@/lib/types").AppArtifactDTO | undefined;
+  let sandboxUpdated:
+    | {
+        instance: import("@/lib/types").SandboxInstanceDTO | null;
+        latestRun?: import("@/lib/types").SandboxRunDTO;
+      }
+    | undefined;
   const startedAt = Date.now();
 
   try {
@@ -125,6 +131,7 @@ export async function executeToolAndPersist(params: {
     stagedChanged = Boolean(res.stagedChanged);
     planUpdated = res.planUpdated;
     artifactCreated = res.artifactCreated;
+    sandboxUpdated = res.sandboxUpdated;
 
     if (res.sessionPatch?.workingBranch !== undefined) {
       await db
@@ -202,6 +209,14 @@ export async function executeToolAndPersist(params: {
 
   if (artifactCreated) {
     emit({ type: "app_artifact_created", artifact: artifactCreated });
+  }
+
+  if (sandboxUpdated) {
+    emit({
+      type: "sandbox_updated",
+      instance: sandboxUpdated.instance,
+      latestRun: sandboxUpdated.latestRun,
+    });
   }
 }
 

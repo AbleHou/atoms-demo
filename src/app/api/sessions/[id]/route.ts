@@ -9,6 +9,10 @@ import {
   toSessionSummary,
   toStagedChangeDTO,
 } from "@/lib/db/mappers";
+import {
+  getSessionSandboxState,
+  stopAndDestroyTaskSandbox,
+} from "@/lib/sandbox/manager";
 
 const updateSessionSchema = z.object({
   title: z.string().trim().min(1).max(120).optional(),
@@ -60,11 +64,15 @@ export async function GET(
       .where(eq(appArtifacts.sessionId, id))
       .orderBy(asc(appArtifacts.version));
 
+    const sandboxState = await getSessionSandboxState(id);
+
     return NextResponse.json({
       session: toSessionSummary(session, changes.length),
       messages: sessionMessages.map(toChatMessageDTO),
       stagedChanges: changes.map(toStagedChangeDTO),
       appArtifacts: artifacts.map(toAppArtifactDTO),
+      sandboxInstance: sandboxState.instance,
+      sandboxRuns: sandboxState.runs,
     });
   } catch (error) {
     console.error("GET /api/sessions/[id] error:", error);
@@ -175,6 +183,7 @@ export async function DELETE(
       return NextResponse.json({ error: "会话不存在" }, { status: 404 });
     }
 
+    await stopAndDestroyTaskSandbox(id).catch(() => {});
     await db.delete(sessions).where(eq(sessions.id, id));
     return NextResponse.json({ ok: true });
   } catch (error) {

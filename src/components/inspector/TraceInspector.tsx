@@ -15,12 +15,19 @@ import {
   XCircle,
   CheckCircle2,
 } from "lucide-react";
-import type { ChatMessageDTO, SessionSummary } from "@/lib/types";
+import type {
+  ChatMessageDTO,
+  SandboxInstanceDTO,
+  SandboxRunDTO,
+  SessionSummary,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface TraceInspectorProps {
   session: SessionSummary | null;
   messages: ChatMessageDTO[];
+  sandboxInstance: SandboxInstanceDTO | null;
+  sandboxRuns: SandboxRunDTO[];
   isStreaming: boolean;
   compacting: boolean;
   onCompact: () => Promise<void>;
@@ -60,6 +67,8 @@ function formatNumber(n: number): string {
 export function TraceInspector({
   session,
   messages,
+  sandboxInstance,
+  sandboxRuns,
   isStreaming,
   compacting,
   onCompact,
@@ -219,6 +228,10 @@ export function TraceInspector({
         plan: session.plan,
       },
       summary: stats,
+      sandbox: {
+        instance: sandboxInstance,
+        runs: sandboxRuns,
+      },
       spans,
       messages,
     };
@@ -299,6 +312,29 @@ export function TraceInspector({
             </div>
           </div>
         </div>
+
+        {/* Backend Isolated Sandbox Audit Summary */}
+        {sandboxInstance && (
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/8 p-2.5 text-[11px]">
+            <div className="flex items-center justify-between font-medium text-emerald-800 dark:text-emerald-200">
+              <span>
+                后端隔离沙箱 ·{" "}
+                {sandboxInstance.runtimeMode === "docker"
+                  ? "Docker 容器"
+                  : "独立子进程"}
+              </span>
+              <span className="font-mono text-[10px]">
+                #{sandboxInstance.containerId || "—"}
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-emerald-700/80 dark:text-emerald-300/80">
+              <span>状态: {sandboxInstance.status}</span>
+              <span>版本: v{sandboxInstance.activeVersion ?? "—"}</span>
+              <span>执行记录: {sandboxRuns.length} 条</span>
+              <span>故障恢复: {sandboxInstance.recoveryCount} 次</span>
+            </div>
+          </div>
+        )}
 
         {/* Context Budget Progress Bar & Actions */}
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 space-y-2">

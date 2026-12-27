@@ -88,6 +88,44 @@ export const appArtifacts = sqliteTable("app_artifacts", {
   title: text("title").notNull(),
   description: text("description").notNull().default(""),
   filesJson: text("files_json").notNull(), // JSON array of { path, content }
+  runtimeType: text("runtime_type").notNull().default("backend-sandbox"), // "backend-sandbox" | "static-html"
+  entryCommand: text("entry_command").notNull().default(""),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const sandboxInstances = sqliteTable("sandbox_instances", {
+  sessionId: text("session_id")
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  runtimeMode: text("runtime_mode").notNull().default("local-process"), // "docker" | "local-process"
+  containerId: text("container_id"),
+  containerName: text("container_name").notNull(),
+  image: text("image").notNull().default("node:22-alpine"),
+  status: text("status").notNull().default("stopped"), // "running" | "stopped" | "crashed" | "recovering"
+  port: integer("port").notNull().default(4000),
+  entryCommand: text("entry_command").notNull().default(""),
+  activeArtifactId: text("active_artifact_id"),
+  activeVersion: integer("active_version"),
+  recoveryCount: integer("recovery_count").notNull().default(0),
+  lastError: text("last_error"),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const sandboxRuns = sqliteTable("sandbox_runs", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id")
+    .notNull()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  action: text("action").notNull(), // "create_container" | "write_files" | "exec" | "start_server" | "healthcheck" | "rollback" | "fault_inject" | "fault_recovery" | "stop"
+  runtimeMode: text("runtime_mode").notNull().default("local-process"),
+  containerId: text("container_id"),
+  containerName: text("container_name"),
+  command: text("command").notNull().default(""),
+  exitCode: integer("exit_code"),
+  stdout: text("stdout").notNull().default(""),
+  stderr: text("stderr").notNull().default(""),
+  durationMs: integer("duration_ms").notNull().default(0),
+  metadataJson: text("metadata_json").notNull().default("{}"),
   createdAt: integer("created_at").notNull(),
 });
 
@@ -112,4 +150,6 @@ export type SessionRow = typeof sessions.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 export type StagedChangeRow = typeof stagedChanges.$inferSelect;
 export type AppArtifactRow = typeof appArtifacts.$inferSelect;
+export type SandboxInstanceRow = typeof sandboxInstances.$inferSelect;
+export type SandboxRunRow = typeof sandboxRuns.$inferSelect;
 export type PublishedAppRow = typeof publishedApps.$inferSelect;

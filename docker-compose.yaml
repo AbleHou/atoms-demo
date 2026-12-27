@@ -1,14 +1,50 @@
 services:
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3
+    container_name: atoms-docker-proxy
+    environment:
+      - CONTAINERS=1
+      - EXEC=1
+      - IMAGES=1
+      - NETWORKS=1
+      - INFO=1
+      - PING=1
+      - POST=1
+      - ALLOW_START=1
+      - ALLOW_STOP=1
+      - ALLOW_RESTARTS=1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - atoms-docker-api-net
+    restart: unless-stopped
+
   atoms:
     image: ghcr.io/ablehou/atoms-demo:${ATOMS_TAG:-latest}
     container_name: atoms
+    depends_on:
+      - docker-proxy
     expose:
       - "3000"
     environment:
       - NODE_ENV=production
       - DATA_DIR=/app/data
+      - DOCKER_HOST=http://docker-proxy:2375
+      - SANDBOX_IMAGE=${SANDBOX_IMAGE:-node:22-alpine}
+      - SANDBOX_NETWORK=atoms-sandbox-net
+      # Optional: pre-seed a spend-capped real OpenAI-compatible model for zero-config evaluation
+      - DEFAULT_MODEL_BASE_URL=${DEFAULT_MODEL_BASE_URL:-}
+      - DEFAULT_MODEL_API_KEY=${DEFAULT_MODEL_API_KEY:-}
+      - DEFAULT_MODEL_NAME=${DEFAULT_MODEL_NAME:-}
+      - DEFAULT_MODEL_LABEL=${DEFAULT_MODEL_LABEL:-}
+      - DEFAULT_MODEL_PRESET=${DEFAULT_MODEL_PRESET:-deepseek}
+      - DEFAULT_MODEL_MAX_STEPS=${DEFAULT_MODEL_MAX_STEPS:-50}
     volumes:
       - atoms-data:/app/data
+    networks:
+      - default
+      - atoms-docker-api-net
+      - atoms-sandbox-net
     restart: unless-stopped
 
   nginx:
@@ -23,6 +59,15 @@ services:
     volumes:
       - ./ssl:/usr/share/nginx/ssl:ro
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - default
 
 volumes:
   atoms-data:
+
+networks:
+  atoms-docker-api-net:
+    internal: true
+  atoms-sandbox-net:
+    name: atoms-sandbox-net
+    internal: true

@@ -3,76 +3,59 @@
 - **在线体验地址**：https://atoms.yblhxqh.top
 - **代码仓库地址**：https://github.com/AbleHou/atoms-demo
 
-> **15 秒免配置快速体验**：打开在线地址后，点击左侧边栏 **「体验内置 Demo 沙箱（免 Key）」**，可任选两个核心场景立即体验：
-> 1. **「生成并预览交互式 Web 应用（可视化成品）」**：观察 Agent 自主拆解计划 → 生成 `index.html` / `styles.css` / `app.js` 多文件应用 → 在隔离沙箱中直接交互预览、切换桌面/移动视口、查看源码、全屏运行与导出单文件 HTML；点击 **「发布应用」** 后即可上架至左上角 **「应用展示」** 广场，并生成独立访问链接（`/apps/[id]`）；
-> 2. **「排查并修复 Issue #12（完整闭环）」**：体验实时任务规划、Trace 瀑布图、虚拟暂存 Diff 审查、HITL 人工审批与原子提 PR 全流程；随后输入 `/compact` 体验上下文压缩。
+> **开箱即用复测指引（已预置真实限额模型 + 逐任务后端 Docker 隔离沙箱）**：
+> 1. **真实生成（任意自定义需求）**：打开在线地址无需任何配置，直接输入任意需求（如「帮我开发一个贪吃蛇小游戏」或「开发一个带后端数据持久化的待办应用」），系统将调用真实预置大模型生成多文件代码、在当前会话专属的 **后端 Docker 隔离容器** 中执行 `node --check` 校验并启动服务，右侧 `Preview` 直接渲染后端反向代理地址（`/api/sandbox/<sessionId>/proxy/`），切换 **「日志」** Tab 可直接查验真实容器 ID、隔离参数、启动命令与退出码；
+> 2. **数据恢复**：在生成的带后端存储应用中添加数据后刷新页面，或重启主服务，会话历史、版本快照、沙箱运行日志与持久化数据均可完整恢复；
+> 3. **回退续改**：继续提出二轮修改生成 `v2` 后，在 `Preview` 顶部版本下拉框切回 `v1` 并点击 **「回退至 v1 并续改」**，系统将后端容器工作区回滚到 `v1` 重启生效，并注入回退上下文，随后可直接基于 `v1` 继续提出新需求迭代出 `v3`；
+> 4. **故障后恢复**：点击 `Preview` 沙箱状态栏的 **「故障恢复演练」**（或在宿主机直接 `docker rm -f my-atoms-sbx-...`），系统会记录 `SIGKILL (137)` 故障日志并自动从 SQLite 快照重建全新隔离容器、拉起服务并递增恢复计数，可在「日志」Tab 与 `Trace` JSON 中完整查验。
 
 ---
 
 ## 一、当前完成程度
 
 ### 1. 基础核心能力（已完整实现并上线验证）
-- **OpenAI 兼容模型配置**：支持任意 OpenAI 协议服务（内置 OpenAI / DeepSeek / OpenRouter / Ollama / SiliconFlow / 自定义预设），支持多配置切换、一键连通性测试与 `/models` 探测、修改后关闭自动保存、服务端脱敏存储，以及推理模型思考流（`reasoning_content` / `<think>`）和 `Max Tokens` 自动模式与截断告警。
-- **完整会话管理**：支持新建、搜索、置顶、重命名、删除、独立模型与仓库绑定、模式切换（`Ask 只读` / `Agent 协作`）、SQLite 持久化存储，以及流式智能贴底滚动（回看历史时不抢滚动条）。
-- **智能体驱动应用生成、发布与展示**：**`workspace_publish_app` + 隔离实时预览 + 「应用展示」广场 + 独立链接 `/apps/[id]` + 报错自愈**。
-- **三栏 Web IDE 工作台与主题系统**：左侧工作台/应用展示导航与会话栏、中间流式对话与执行流、右侧可折叠多功能检查器；支持**浅色 / 深色 / 跟随系统**三态无闪烁主题切换。
+- **开箱即用真实模型 + OpenAI 兼容多模型配置**：支持服务端 `.env` 预置临时限额模型（`DEFAULT_MODEL_*`，零配置直连真实生成），同时支持界面配置任意 OpenAI 协议服务（内置 OpenAI / DeepSeek / OpenRouter / Ollama / SiliconFlow / 自定义预设）、连通性测试、自动保存、密钥服务端脱敏、推理思考流（`reasoning_content` / `<think>`）、`Max Tokens` 自动模式与单轮最大工具步数（默认 50 步可调）。
+- **逐任务后端隔离沙箱运行时（Per-Task Isolated Backend Sandbox）**：
+  - 生产环境通过最小权限 `docker-socket-proxy` 调用 Docker Engine API，为每个会话按需创建独立隔离容器 `my-atoms-sbx-<sessionId>`（`node:22-alpine`、非 root `1000:1000`、`256MB` 内存、`0.5 CPU`、`pids=64`、`cap-drop=ALL`、`no-new-privileges`、接入 `internal: true` 断外网隔离网络 `atoms-sandbox-net`）；
+  - Agent 具备 `workspace_publish_app`（写文件 → 容器内 `node --check` 语法校验 → 启动后端 HTTP 服务 → 健康检查）、`sandbox_exec`（容器内执行命令/单测）与 `workspace_read_latest_app`（按当前激活版本回读源码，兼容版本回退）；
+  - 通过 `/api/sandbox/[sessionId]/proxy/[[...path]]` 反向代理直连任务容器，所有容器创建、文件写入、命令执行、版本回退与故障恢复均写入 SQLite `sandbox_runs` 审计表供可验证查验。
+- **应用预览、发布与「应用展示」广场**：支持实时后端代理预览、多版本历史切换与 **回退续改**、桌面/移动视口、多文件源码查看、全屏运行、运行时报错自愈、一键 **「发布应用」** 上架至左上角 **「应用展示」** 广场（含实时缩略图与 `/apps/[id]` 独立分享页）。
+- **完整会话管理与双主题工作台**：支持新建、搜索、置顶、重命名、删除（同步回收对应沙箱容器）、`Ask / Agent` 模式切换、智能贴底滚动、浅色/深色/跟随系统三态无闪烁主题。
 
-### 2. 延展与衍生能力（已落地 5 项核心能力）
+### 2. 延展与衍生能力
 | 延展方向 | 落地能力 | 解决的真实 Agent 痛点 |
 | :--- | :--- | :--- |
-| **第三方平台研发闭环** | **GitHub 纯远程 API 协作 + 虚拟暂存 Diff + 原子提 PR + HITL 审批** | 不在服务端落盘或开本地 Shell，通过虚拟暂存 Overlay 层支持多文件修改审查，并经人工审批门禁后用 Git Data API 打包为单次原子 Commit 并发起 PR |
-| **可观测性与上下文工程** | **`Trace` 执行瀑布图 + Token/TTFT 监控 + Trace 导出 + `/compact` 压缩** | 实时量化每轮 LLM 首字延迟（TTFT）、工具耗时与上下文窗口占用；长对话支持安全边界上下文压缩，释放 Token 预算 |
-| **自主规划与快捷交互** | **`workspace_update_plan` 实时任务清单 + 键盘交互式斜杠指令** | 复杂任务自动拆解并在对话顶部常驻进度条；支持 `/clear`、`/compact`、`/new`、`/mode`、`/repo`、`/review`、`/trace`、`/preview`、`/apps`、`/demo` 等 14 条斜杠指令 |
-| **评审与演示体验衍生** | **零 Key 内置 Demo 沙箱** | 并非静态 Mock UI，而是真实复用工具链、SQLite 虚拟暂存层、Diff 渲染、HITL 审批与 Trace 遥测，降低体验门槛并可随时切换真实模型实测 |
+| **故障自愈与版本回退续改** | **代理层自动故障重建 + 一键故障恢复演练 + 版本回退上下文接续** | 容器意外被杀、崩溃或主服务重启后，代理请求或健康检查自动从 SQLite 快照重建新容器并留存 `fault_recovery` 审计日志；回退历史版本时同步重启容器并写入上下文交接记录，避免 Agent 续改错版本 |
+| **第三方平台研发闭环** | **GitHub 纯远程 API 协作 + 虚拟暂存 Diff + 原子提 PR + HITL 审批** | 通过会话级虚拟暂存 Overlay 层支持多文件 Diff 审查，经人工审批门禁后用 Git Data API 打包为单次原子 Commit 并发起 PR |
+| **可观测性与上下文工程** | **`Trace` 执行瀑布图 + 沙箱审计汇总 + JSON 导出 + `/compact` 压缩** | 实时量化 LLM 首字延迟（TTFT）、Token 预算、工具耗时与后端沙箱运行记录；长对话支持沿 `user` 安全边界压缩上下文 |
+| **自主规划与斜杠指令** | **`workspace_update_plan` 实时任务清单 + 14 条键盘交互式斜杠指令** | 复杂任务自动拆解并常驻进度条；支持 `/clear`、`/compact`、`/new`、`/mode`、`/repo`、`/preview`、`/apps`、`/trace` 等快捷指令 |
 
 ### 3. 工程化与部署交付
-- **自动化测试**：Vitest 零外部依赖核心单测套件（`pnpm test`，5 组 15 条用例，覆盖虚拟暂存 Overlay/Patch 边界、多文件 Web 应用打包器、斜杠指令解析、Token 遥测与仿真仓库）。
-- **生产部署与 CI/CD**：Next.js `standalone` + 多阶段 Docker 构建 + Nginx HTTPS 反向代理（含 SSE 专属路由关闭缓冲与长超时配置）+ GitHub Actions 自动测试、构建并双 Tag（`vX.Y.Z` + `latest`）推送至 GHCR。
+- **自动化测试**：Vitest 核心单测与沙箱集成测试套件（`pnpm test`，6 组 17 条用例，覆盖 **逐任务后端沙箱部署、真实 HTTP 数据持久化、版本回退续改、SIGKILL 故障自动恢复**、POSIX tar 打包、虚拟暂存 Overlay/Patch、斜杠指令与遥测估算）。
+- **生产部署与 CI/CD**：Next.js `standalone` + 多阶段 Docker 构建 + `docker-socket-proxy` 最小权限边车 + `atoms-sandbox-net` 断外网隔离网络 + Nginx HTTPS/SSE 反向代理 + GitHub Actions 自动测试与双 Tag 推送 GHCR。
 
 ---
 
 ## 二、实现思路与关键架构取舍
 
-### 1. 为什么选用 Next.js App Router + SQLite + 自研轻量 ReAct 执行器？
-- **取舍**：放弃拆分成多服务 + 外部数据库 + 重型 Agent 框架（如 LangChain），选择 Next.js 全栈 + SQLite（WAL 模式 + Drizzle ORM）+ 基于官方 `openai` SDK 自研轻量 Agent Loop。
-- **原因**：
-  1. 对 Demo 而言，单进程单文件持久化极大降低部署和评审成本；
-  2. 自研 SSE 执行循环能精细掌控 **流式 `reasoning_content` / `<think>` 解析、分步 TTFT/Token 埋点、Abort 中断恢复，以及高风险工具调用的暂停/审批恢复（HITL）**，并兼容各类 OpenAI 协议网关的细微差异（如 `stream_options` 不支持时自动降级）。
+### 1. 逐任务后端沙箱为何采用「Docker Engine REST API + `docker-socket-proxy` + `internal` 隔离网」？
+- **安全与权限取舍**：主服务 `atoms` 保持非 root 用户运行，不直接裸挂 `/var/run/docker.sock` 给 root，而是通过只开放 `CONTAINERS / EXEC / IMAGES / NETWORKS` 的只读代理边车通信；每个任务容器仅挂载至 `internal: true` 的 `atoms-sandbox-net`（彻底断外网），无法访问宿主机或互联网，同时通过 `PUT /containers/{id}/archive` 按任务写入独立文件系统，杜绝跨任务文件串扰。
+- **跨平台开发体验**：自动探测 Docker Engine，云端 Linux 环境启用真实 Docker 容器硬隔离，本地无 Docker 开发环境（如 macOS）平滑降级为逐任务隔离目录与脱敏环境变量子进程，同一套业务逻辑与审计接口无缝复用。
 
-### 2. 纯 GitHub API 远程模式为什么必须引入「虚拟暂存层」？
-- **痛点**：纯远程 API 模式下，若 Agent 每改一个文件就直接调用 GitHub Contents API，会产生大量零碎 commit、触发限流，且用户无法在写入前审查完整改动。
-- **方案**：在本地 SQLite 建立会话级 `staged_changes` 虚拟暂存表：
-  - `github_read_file` 自动做 **Overlay 叠加读取**（优先返回当前会话已暂存版本），保证 Agent 连续修改同一文件时读到的永远是最新状态；
-  - `workspace_patch_file` 强制校验匹配片段唯一性，避免误替换；
-  - 用户在右侧 `Changes` 面板审查 Unified Diff 后，通过 **GitHub Git Data API（Blob → Tree → Commit → Ref）** 将多文件改动一次性打包为单个原子 Commit 并创建 PR。
+### 2. 数据持久化、版本回退与故障恢复如何协同工作？
+- 每次 `workspace_publish_app` 都会在 SQLite `app_artifacts` 中生成不可变版本快照（`v1`/`v2`…），同时将应用运行期数据目录 `./data` 与代码文件分离（部署与回退时仅清理代码文件、保留 `./data`）；
+- 当容器崩溃或主服务重启时，[manager.ts](file:///Users/able/github/atoms-demo/src/lib/sandbox/manager.ts) 与代理路由 `/api/sandbox/[sessionId]/proxy/` 自动检测失活状态，从 SQLite 激活版本快照重建隔离容器并拉起服务，写入 `fault_recovery` 审计记录；同时主服务启动时自动将因崩溃滞留的 `streaming` 消息恢复为可续跑状态。
 
-### 3. 高风险写操作为什么设计成「可切换的 HITL 审批门禁」？
-- **取舍**：将工具按风险显式划分为三层：`read`（只读探索）、`stage`（仅影响本地虚拟暂存区）、`write`（修改远端 GitHub 仓库/评论）。
-- **方案**：`read` 与 `stage` 自动执行保持流畅；`write` 默认在服务端持久化挂起为 `awaiting_approval` 状态并推送审批卡片，用户批准后执行并无缝续跑下一轮 ReAct，拒绝时将修改意见注入 `role: "tool"` 结果让 Agent 调整方案（顶栏亦支持按会话切换自动批准）。
+### 3. 纯 GitHub API 远程模式下的「虚拟暂存层 + HITL 审批门禁」
+- 将工具按风险划分为 `read` / `stage` / `write` 三层；代码编辑先写入会话级 `staged_changes`（读取时自动 Overlay 叠加），用户审查 Unified Diff 并在审批卡片放行后，通过 Git Data API 原子化打包为单个 Commit 并发起 PR。
 
-### 4. `/compact` 上下文压缩为何要强调「安全切分边界」？
-- **工程细节**：OpenAI 协议要求 `role: "tool"` 消息必须紧跟对应的 `assistant.tool_calls` 消息，若简单按“保留最后 N 条消息”截断，极易拆断工具调用对引发上游 400 报错。
-- **方案**：压缩接口严格沿 `user` 轮次边界切分，将早期对话压缩为结构化 `Context Checkpoint` 并记录节省的 Token 估算，保证压缩后对话历史始终协议合法。
-
-### 5. 为什么在连接器设计上抽象 `Connector Registry` 并预留扩展位？
-- 将外部平台封装为统一 `Connector` 接口（鉴权测试 + 动态暴露 OpenAI Function Calling 工具），首期深度落地 GitHub，同时保持核心 Agent Loop 与具体平台解耦；后续扩展 Linear / Notion / 通用远程 MCP Server 只需注册新的 Connector 实现即可接入同一套审批与 Trace 管道。
-
-### 6. 应用预览与「应用展示」的运行环境是如何维护的？
-- **取舍**：不在轻量云服务器上为每个生成应用拉起 Node/Docker 子进程，而是采用 **「多文件动态内联 + 浏览器端零构建隔离沙箱（Client-side Sandboxed Runtime）」**。
-- **实现机制**：
-  1. Agent 通过 `workspace_publish_app` 生成自包含的多文件前端源码（`index.html`、`styles.css`、`app.js`），按版本持久化在 `app_artifacts`；点击「发布应用」后将不可变快照写入 `published_apps`，支撑左上角「应用展示」广场实时缩略图与 `/apps/[id]` 独立访问页；
-  2. 预览与独立页渲染时动态内联 CSS/JS，放入 **不带 `allow-same-origin` 的 `<iframe sandbox="allow-scripts allow-forms allow-modals allow-popups">`** 中，在用户浏览器独立不透明源内执行——实现**零服务端算力开销、毫秒级热预览、无 RCE/XSS 越权风险**，同时在预览态注入 `window.onerror` 捕获桥支持一键回调 Agent 修复运行时报错。
-- **与 GitHub 仓库的协作关系**：
-  - 若目标是在平台内直接预览与发布，Agent 产出纯静态前端应用，并可按需通过 `workspace_write_file` 同步提交到已初始化的 GitHub 仓库（可直接开启 GitHub Pages）；
-  - 若目标是在 GitHub 仓库中构建完整工程脚手架（如 Next.js / FastAPI），Agent 同样可生成全套工程代码并提 PR（注：GitHub 彻底 0 Commit 的空仓库无 `main` 分支引用，建议建仓时勾选初始化 README 以直接启用分支与 PR 流程）。
+### 4. `/compact` 上下文压缩为何强调「安全切分边界」？
+- 严格沿 `user` 轮次边界切分历史记录，确保永不拆断 `assistant.tool_calls ↔ role: "tool"` 配对引发 OpenAI 协议 400 报错，将早期对话浓缩为高密度 `Context Checkpoint`。
 
 ---
 
 ## 三、已知边界与后续演进方向
 
-因定位为单人笔试 Demo，以下能力做了有意识的范围收敛，后续可按需平滑演进：
-1. **多租户与鉴权隔离**：当前无用户体系、单实例共享 SQLite（密钥已做服务端隔离与接口脱敏）；生产化可接入 OAuth + 用户维度隔离与 KMS 加密。
-2. **动态 MCP Server 接入**：当前连接器抽象已就绪，下一步可将预留扩展位升级为通用 Streamable HTTP/SSE MCP 客户端，实现工具热发现。
-3. **两级应用运行时与代码执行沙箱演进**：
-   - **第一级（前端框架编译型，如 React / Vite / Tailwind）**：在浏览器侧引入 **Sandpack / esbuild-wasm** 或 **WebContainers**，仍在客户端完成依赖安装与打包热更新，延续零服务端算力成本与高安全性；
-   - **第二级（全栈应用与真实终端验证）**：服务端对接按会话隔离的 **MicroVM / 容器沙箱**（如 **E2B / Firecracker / 无特权独立网络容器**），分配临时预览子域名、资源配额与空闲自动休眠回收，打通「改代码 → 跑测试 → 修报错 → 全栈预览 → 提 PR」闭环。
+1. **多租户鉴权与配额**：当前定位无用户体系评测环境，生产化可接入用户鉴权、容器并发上限与空闲 TTL 自动休眠清理（GC）。
+2. **重型构建与包安装**：当前任务容器处于断外网隔离网络，内置 Node 22 原生零依赖全栈运行时；若需支持 `npm install` 任意第三方包，可在构建阶段引入独立受控代理/离线镜像缓存或升级至 Firecracker / E2B MicroVM 沙箱。
+3. **动态 MCP 生态**：`Connector Registry` 已完成抽象解耦，后续可平滑扩展 Streamable HTTP / SSE 远程 MCP Server 动态工具发现。

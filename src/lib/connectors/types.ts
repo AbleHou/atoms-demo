@@ -1,5 +1,10 @@
 import type { ChatCompletionTool } from "openai/resources/chat/completions";
-import type { AppArtifactDTO, SessionPlanStep } from "@/lib/types";
+import type {
+  AppArtifactDTO,
+  SandboxInstanceDTO,
+  SandboxRunDTO,
+  SessionPlanStep,
+} from "@/lib/types";
 
 export type AgentToolRisk = "read" | "stage" | "write";
 
@@ -18,6 +23,10 @@ export interface ToolExecutionResult {
   stagedChanged?: boolean;
   planUpdated?: SessionPlanStep[];
   artifactCreated?: AppArtifactDTO;
+  sandboxUpdated?: {
+    instance: SandboxInstanceDTO | null;
+    latestRun?: SandboxRunDTO;
+  };
   sessionPatch?: {
     workingBranch?: string | null;
   };

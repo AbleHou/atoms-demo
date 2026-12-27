@@ -4,6 +4,8 @@ import type {
   MessageRow,
   ModelConfigRow,
   PublishedAppRow,
+  SandboxInstanceRow,
+  SandboxRunRow,
   SessionRow,
   StagedChangeRow,
 } from "./schema";
@@ -16,6 +18,8 @@ import type {
   PublicIntegration,
   PublicModelConfig,
   PublishedAppDTO,
+  SandboxInstanceDTO,
+  SandboxRunDTO,
   SessionPlanStep,
   SessionSummary,
   StagedChangeDTO,
@@ -129,6 +133,48 @@ export function toAppArtifactDTO(row: AppArtifactRow): AppArtifactDTO {
     title: row.title,
     description: row.description,
     files: safeJsonParse<AppArtifactFile[]>(row.filesJson, []),
+    runtimeType:
+      row.runtimeType === "static-html" ? "static-html" : "backend-sandbox",
+    entryCommand: row.entryCommand || "",
+    createdAt: row.createdAt,
+  };
+}
+
+export function toSandboxInstanceDTO(
+  row: SandboxInstanceRow
+): SandboxInstanceDTO {
+  return {
+    sessionId: row.sessionId,
+    runtimeMode: row.runtimeMode === "docker" ? "docker" : "local-process",
+    containerId: row.containerId ?? null,
+    containerName: row.containerName,
+    image: row.image,
+    status: (row.status as SandboxInstanceDTO["status"]) || "stopped",
+    port: row.port,
+    entryCommand: row.entryCommand,
+    activeArtifactId: row.activeArtifactId ?? null,
+    activeVersion: row.activeVersion ?? null,
+    recoveryCount: row.recoveryCount ?? 0,
+    lastError: row.lastError ?? null,
+    previewUrl: `/api/sandbox/${row.sessionId}/proxy/`,
+    updatedAt: row.updatedAt,
+  };
+}
+
+export function toSandboxRunDTO(row: SandboxRunRow): SandboxRunDTO {
+  return {
+    id: row.id,
+    sessionId: row.sessionId,
+    action: row.action as SandboxRunDTO["action"],
+    runtimeMode: row.runtimeMode === "docker" ? "docker" : "local-process",
+    containerId: row.containerId ?? null,
+    containerName: row.containerName ?? null,
+    command: row.command,
+    exitCode: row.exitCode ?? null,
+    stdout: row.stdout,
+    stderr: row.stderr,
+    durationMs: row.durationMs,
+    metadata: safeJsonParse<Record<string, unknown>>(row.metadataJson, {}),
     createdAt: row.createdAt,
   };
 }

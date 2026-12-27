@@ -21,6 +21,8 @@ import type {
   PublicIntegration,
   PublicModelConfig,
   PublishedAppDTO,
+  SandboxInstanceDTO,
+  SandboxRunDTO,
   SessionSummary,
   StagedChangeDTO,
 } from "@/lib/types";
@@ -61,6 +63,10 @@ export function MyAtomsWorkbench() {
   const [selectedArtifactId, setSelectedArtifactId] = useState<string | null>(
     null
   );
+  const [sandboxInstance, setSandboxInstance] =
+    useState<SandboxInstanceDTO | null>(null);
+  const [sandboxRuns, setSandboxRuns] = useState<SandboxRunDTO[]>([]);
+  const [sandboxBusy, setSandboxBusy] = useState(false);
   const [previewFullscreen, setPreviewFullscreen] = useState(false);
 
   const [input, setInput] = useState("");
@@ -156,7 +162,13 @@ export function MyAtomsWorkbench() {
     setStagedChanges(data.stagedChanges || []);
     const arts: AppArtifactDTO[] = data.appArtifacts || [];
     setAppArtifacts(arts);
-    setSelectedArtifactId(arts.length > 0 ? arts[arts.length - 1].id : null);
+    const sbx: SandboxInstanceDTO | null = data.sandboxInstance || null;
+    setSandboxInstance(sbx);
+    setSandboxRuns(data.sandboxRuns || []);
+    setSelectedArtifactId(
+      sbx?.activeArtifactId ||
+        (arts.length > 0 ? arts[arts.length - 1].id : null)
+    );
     if (data.session) {
       setSessions((prev) =>
         prev.map((s) => (s.id === id ? data.session : s))
@@ -240,6 +252,8 @@ export function MyAtomsWorkbench() {
       setStagedChanges([]);
       setAppArtifacts([]);
       setSelectedArtifactId(null);
+      setSandboxInstance(null);
+      setSandboxRuns([]);
       setStreamError(null);
     }
   }
@@ -258,6 +272,8 @@ export function MyAtomsWorkbench() {
       setStagedChanges([]);
       setAppArtifacts([]);
       setSelectedArtifactId(null);
+      setSandboxInstance(null);
+      setSandboxRuns([]);
       setStreamError(null);
       setInspectorOpen(true);
       setInspectorTab("files");
@@ -295,6 +311,51 @@ export function MyAtomsWorkbench() {
     if (res.ok) {
       setPublishedApps((prev) => prev.filter((a) => a.id !== id));
       showNotice("已从「应用展示」中下架该应用");
+    }
+  }
+
+  async function handleSandboxAction(
+    action: "restart" | "stop" | "simulate_fault_recovery" | "rollback",
+    artifactId?: string
+  ) {
+    if (!activeSessionId || sandboxBusy) return;
+    setSandboxBusy(true);
+    setStreamError(null);
+    try {
+      const res = await fetch(`/api/sessions/${activeSessionId}/sandbox`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, artifactId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStreamError(data.error || "沙箱操作失败");
+        return;
+      }
+      if (data.instance !== undefined) setSandboxInstance(data.instance);
+      if (Array.isArray(data.runs)) setSandboxRuns(data.runs);
+      if (Array.isArray(data.messages)) setMessages(data.messages);
+
+      if (action === "rollback" && data.rolledBackTo) {
+        setSelectedArtifactId(data.rolledBackTo.id);
+        showNotice(
+          `已将后端沙箱回退至 v${data.rolledBackTo.version} 并重启服务，可直接发送指令继续迭代`
+        );
+      } else if (action === "simulate_fault_recovery") {
+        showNotice(
+          `故障恢复演练完成：已销毁旧实例并自动从快照重建至新实例 #${
+            data.instance?.containerId || "new"
+          }（累计恢复 ${data.instance?.recoveryCount || 1} 次）`
+        );
+      } else if (action === "restart") {
+        showNotice("后端沙箱实例已重启并恢复服务");
+      } else {
+        showNotice("后端沙箱实例已停止");
+      }
+    } catch (err) {
+      setStreamError(err instanceof Error ? err.message : "沙箱请求失败");
+    } finally {
+      setSandboxBusy(false);
     }
   }
 
@@ -498,6 +559,14 @@ export function MyAtomsWorkbench() {
             return [...prev, event.artifact];
           });
           setSelectedArtifactId(event.artifact.id);
+        } else if (event.type === "sandbox_updated") {
+          if (event.instance) setSandboxInstance(event.instance);
+          if (event.latestRun) {
+            setSandboxRuns((prev) => {
+              if (prev.some((r) => r.id === event.latestRun!.id)) return prev;
+              return [event.latestRun!, ...prev];
+            });
+          }
         } else if (event.type === "error") {
           setStreamError(event.message);
         }
@@ -1341,6 +1410,10 @@ export function MyAtomsWorkbench() {
           appArtifacts={appArtifacts}
           selectedArtifactId={selectedArtifactId}
           onSelectArtifact={setSelectedArtifactId}
+          sandboxInstance={sandboxInstance}
+          sandboxRuns={sandboxRuns}
+          sandboxBusy={sandboxBusy}
+          onSandboxAction={handleSandboxAction}
           publishedArtifactIds={publishedArtifactIds}
           publishingArtifactId={publishingArtifactId}
           onPublishArtifact={handlePublishArtifact}

@@ -142,6 +142,50 @@ export interface AppArtifactDTO {
   title: string;
   description: string;
   files: AppArtifactFile[];
+  runtimeType: "backend-sandbox" | "static-html";
+  entryCommand: string;
+  createdAt: number;
+}
+
+export interface SandboxInstanceDTO {
+  sessionId: string;
+  runtimeMode: "docker" | "local-process";
+  containerId: string | null;
+  containerName: string;
+  image: string;
+  status: "running" | "stopped" | "crashed" | "recovering";
+  port: number;
+  entryCommand: string;
+  activeArtifactId: string | null;
+  activeVersion: number | null;
+  recoveryCount: number;
+  lastError: string | null;
+  previewUrl: string;
+  updatedAt: number;
+}
+
+export interface SandboxRunDTO {
+  id: string;
+  sessionId: string;
+  action:
+    | "create_container"
+    | "write_files"
+    | "exec"
+    | "start_server"
+    | "healthcheck"
+    | "rollback"
+    | "fault_inject"
+    | "fault_recovery"
+    | "stop";
+  runtimeMode: "docker" | "local-process";
+  containerId: string | null;
+  containerName: string | null;
+  command: string;
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
+  durationMs: number;
+  metadata: Record<string, unknown>;
   createdAt: number;
 }
 
@@ -240,5 +284,10 @@ export type AgentSSEEvent =
   | { type: "staged_changes_updated"; changes: StagedChangeDTO[] }
   | { type: "plan_updated"; plan: SessionPlanStep[] }
   | { type: "app_artifact_created"; artifact: AppArtifactDTO }
+  | {
+      type: "sandbox_updated";
+      instance: SandboxInstanceDTO | null;
+      latestRun?: SandboxRunDTO;
+    }
   | { type: "error"; message: string }
   | { type: "done"; status: "completed" | "awaiting_approval" | "aborted" | "error" };

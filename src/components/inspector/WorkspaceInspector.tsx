@@ -26,6 +26,8 @@ import type {
   ChatMessageDTO,
   GitHubIssueSummary,
   GitHubTreeItem,
+  SandboxInstanceDTO,
+  SandboxRunDTO,
   SessionSummary,
   StagedChangeDTO,
 } from "@/lib/types";
@@ -46,6 +48,13 @@ interface WorkspaceInspectorProps {
   appArtifacts: AppArtifactDTO[];
   selectedArtifactId: string | null;
   onSelectArtifact: (id: string) => void;
+  sandboxInstance: SandboxInstanceDTO | null;
+  sandboxRuns: SandboxRunDTO[];
+  sandboxBusy: boolean;
+  onSandboxAction: (
+    action: "restart" | "stop" | "simulate_fault_recovery" | "rollback",
+    artifactId?: string
+  ) => Promise<void>;
   publishedArtifactIds: Set<string>;
   publishingArtifactId: string | null;
   onPublishArtifact: (artifactId: string) => Promise<void>;
@@ -123,6 +132,10 @@ export function WorkspaceInspector({
   appArtifacts,
   selectedArtifactId,
   onSelectArtifact,
+  sandboxInstance,
+  sandboxRuns,
+  sandboxBusy,
+  onSandboxAction,
   publishedArtifactIds,
   publishingArtifactId,
   onPublishArtifact,
@@ -534,15 +547,22 @@ export function WorkspaceInspector({
         <TraceInspector
           session={session}
           messages={messages}
+          sandboxInstance={sandboxInstance}
+          sandboxRuns={sandboxRuns}
           isStreaming={isStreaming}
           compacting={compacting}
           onCompact={onCompactSession}
         />
       ) : activeTab === "preview" ? (
         <PreviewInspector
+          sessionId={session?.id ?? null}
           artifacts={appArtifacts}
           selectedArtifactId={selectedArtifactId}
           onSelectArtifact={onSelectArtifact}
+          sandboxInstance={sandboxInstance}
+          sandboxRuns={sandboxRuns}
+          sandboxBusy={sandboxBusy}
+          onSandboxAction={onSandboxAction}
           publishedArtifactIds={publishedArtifactIds}
           publishingArtifactId={publishingArtifactId}
           onPublishArtifact={onPublishArtifact}

@@ -757,6 +757,11 @@ export function MessageTimeline({
                               version?: number;
                               title?: string;
                               files?: string[];
+                              sandbox?: {
+                                runtimeMode?: string;
+                                containerId?: string;
+                                previewUrl?: string;
+                              };
                             } | null>(resMsg.content, null)
                           : null;
 
@@ -775,13 +780,21 @@ export function MessageTimeline({
                                   <MonitorPlay className="h-4.5 w-4.5" />
                                 </div>
                                 <div className="min-w-0">
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
                                     <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                                       {publishedApp.title || "已生成可视化 Web 应用"}
                                     </span>
                                     {publishedApp.version && (
                                       <span className="shrink-0 rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] text-emerald-700 dark:text-emerald-300">
                                         v{publishedApp.version}
+                                      </span>
+                                    )}
+                                    {publishedApp.sandbox?.containerId && (
+                                      <span className="shrink-0 rounded border border-cyan-500/30 bg-cyan-500/12 px-1.5 py-0.5 font-mono text-[10px] text-cyan-800 dark:text-cyan-300">
+                                        {publishedApp.sandbox.runtimeMode === "docker"
+                                          ? "Docker"
+                                          : "Sandbox"}{" "}
+                                        #{publishedApp.sandbox.containerId}
                                       </span>
                                     )}
                                   </div>
